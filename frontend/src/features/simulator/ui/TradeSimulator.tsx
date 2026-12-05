@@ -34,8 +34,8 @@ import {
 } from "../services/marketData";
 
 import {
-  get52WeekHighSymbols,
-} from "../../market/services/get52WeekHighSymbols";
+  getSymbolIndicators,
+} from "../../market/services/getSymbolIndicators";
 
 import {
   getStopLossPrice,
@@ -114,14 +114,16 @@ export function TradeSimulator() {
     undefined
   );
 
-  const symbolsAt52WeekHigh =
+  const symbolIndicators =
     useMemo(
       () =>
-        get52WeekHighSymbols(
-          portfolio?.symbols ?? []
+        getSymbolIndicators(
+          portfolio?.symbols ?? [],
+          state.timeframe,
         ),
       [
         portfolio?.symbols,
+        state.timeframe,
         state.marketData,
       ]
     );
@@ -409,7 +411,7 @@ export function TradeSimulator() {
 
                 portfolio
                   .selectedSymbol ===
-                  symbol
+                symbol
 
                   ? symbols[0] ?? ""
 
@@ -517,8 +519,11 @@ export function TradeSimulator() {
           portfolio={
             portfolio
           }
-          symbolsAt52WeekHigh={
-            symbolsAt52WeekHigh
+          symbolsAtRangeHigh={
+            symbolIndicators.symbolsAtRangeHigh
+          }
+          volumeActivityBySymbol={
+            symbolIndicators.volumeActivityBySymbol
           }
           onSelect={
             handleLookup
