@@ -6,6 +6,7 @@ import type {
 const DAYS: Record<Timeframe, number> = {
     "1D": 1,
     "5D": 5,
+    "2W": 10,
     "1M": 22,
     "3M": 66,
     "6M": 132,

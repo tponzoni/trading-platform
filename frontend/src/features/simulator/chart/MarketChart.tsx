@@ -19,8 +19,20 @@ import {
 } from "../../../shared/services/storage/userPreferencesService";
 
 type MarketChartProps = {
-  marketData: MarketData;
-  stopPrice: number | undefined;
+
+  marketData:
+  MarketData;
+
+  stopPrice:
+  number | undefined;
+
+  minimumStopPrice:
+  number | undefined;
+
+  onStopPriceSave(
+    price: number
+  ): void;
+
 };
 
 function loadPreferredChartType(): ChartType {
@@ -28,8 +40,15 @@ function loadPreferredChartType(): ChartType {
 }
 
 export function MarketChart({
+
   marketData,
+
   stopPrice,
+
+  minimumStopPrice,
+
+  onStopPriceSave,
+
 }: MarketChartProps) {
   const containerRef = useRef<HTMLDivElement | null>(null);
 
@@ -104,8 +123,25 @@ export function MarketChart({
   }, [chartEvents]);
 
   useEffect(() => {
-    chartRef.current?.setStopPrice(stopPrice);
-  }, [stopPrice]);
+
+    chartRef.current?.setStopPrice({
+
+      price:
+        stopPrice,
+
+      minimumPrice:
+        minimumStopPrice,
+
+      onSaveRequested:
+        onStopPriceSave,
+
+    });
+
+  }, [
+    stopPrice,
+    minimumStopPrice,
+    onStopPriceSave,
+  ]);
 
   useEffect(() => {
     chartRef.current?.setChartType(chartType);

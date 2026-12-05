@@ -18,14 +18,21 @@ import {
 } from "./chartEventOverlay";
 import type { ChartType } from "../../../../shared/services/storage/userPreferences";
 
+import {
+  createStopLossOverlay,
+  type StopLossOptions,
+  type StopLossOverlay,
+} from "./stopLossOverlay";
+
 export interface LightweightChartAdapter {
   setHistory(history: HistoricalPrice[]): void;
 
   setEvents(events: readonly MarketChartEvent[]): void;
 
   setChartType(chartType: ChartType): void;
-
-  setStopPrice(stopPrice: number | undefined): void;
+  setStopPrice(
+    options: StopLossOptions
+  ): void;
 
   resize(width: number, height: number): void;
 
@@ -146,6 +153,42 @@ export function createLightweightChart(
   const eventOverlay: ChartEventOverlay =
     createChartEventOverlay(chart, container);
 
+  let activeChartType:
+    ChartType = "candles";
+
+  const stopLossOverlay:
+    StopLossOverlay =
+    createStopLossOverlay(
+
+      chart,
+
+      container,
+
+      () =>
+        activeChartType ===
+          "candles"
+
+          ? candleSeries
+
+          : lineSeries,
+
+      setDisplayedStopPrice
+
+    );
+
+  function handleVisibleRangeChanged():
+    void {
+
+    stopLossOverlay.update();
+
+  }
+
+  chart
+    .timeScale()
+    .subscribeVisibleLogicalRangeChange(
+      handleVisibleRangeChanged
+    );
+
   function setHistory(history: HistoricalPrice[]): void {
     candleSeries.setData(
       history.map(candle => ({
@@ -179,6 +222,7 @@ export function createLightweightChart(
     chart.timeScale().fitContent();
 
     eventOverlay.setHistory(history);
+    stopLossOverlay.update();
   }
 
   function setEvents(
@@ -187,51 +231,118 @@ export function createLightweightChart(
     eventOverlay.setEvents(events);
   }
 
-  function setChartType(chartType: ChartType): void {
+  function setChartType(
+    chartType: ChartType
+  ): void {
+
+    activeChartType =
+      chartType;
+
     candleSeries.applyOptions({
-      visible: chartType === "candles",
+
+      visible:
+        chartType ===
+        "candles",
+
     });
 
     lineSeries.applyOptions({
-      visible: chartType === "line",
-    });
-  }
 
+      visible:
+        chartType ===
+        "line",
+
+    });
+
+    stopLossOverlay.update();
+
+  }
   function setStopPrice(
-    stopPrice: number | undefined,
+    options: StopLossOptions
   ): void {
+
+    stopLossOverlay.setOptions(
+      options
+    );
+
+  }
+  function setDisplayedStopPrice(
+    stopPrice: number | undefined
+  ): void {
+
     const hasStopPrice =
       stopPrice !== undefined &&
       Number.isFinite(stopPrice) &&
       stopPrice > 0;
 
-    const price = hasStopPrice ? stopPrice : 0;
+    const price =
+      hasStopPrice
+        ? stopPrice
+        : 0;
 
     candleStopPriceLine.applyOptions({
+
       price,
-      axisLabelVisible: hasStopPrice,
-      lineVisible: hasStopPrice,
+
+      axisLabelVisible:
+        hasStopPrice,
+
+      lineVisible:
+        hasStopPrice,
+
     });
 
     lineStopPriceLine.applyOptions({
+
       price,
-      axisLabelVisible: hasStopPrice,
-      lineVisible: hasStopPrice,
+
+      axisLabelVisible:
+        hasStopPrice,
+
+      lineVisible:
+        hasStopPrice,
+
     });
+
   }
 
-  function resize(width: number, height: number): void {
-    if (width <= 0 || height <= 0) {
+  function resize(
+    width: number,
+    height: number
+  ): void {
+
+    if (
+      width <= 0 ||
+      height <= 0
+    ) {
       return;
     }
 
-    chart.resize(width, height);
+    chart.resize(
+      width,
+      height
+    );
+
     eventOverlay.update();
+
+    stopLossOverlay.update();
+
   }
 
   function destroy(): void {
+
+    chart
+      .timeScale()
+      .unsubscribeVisibleLogicalRangeChange(
+        handleVisibleRangeChanged
+      );
+
+    stopLossOverlay.destroy();
+
     eventOverlay.destroy();
+
     chart.remove();
+
   }
 
   return {

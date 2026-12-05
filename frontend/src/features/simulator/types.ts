@@ -1,4 +1,5 @@
 import type { StockQuote, HistoricalPrice } from "../market/types";
+export type { HistoricalPrice };
 
 
 export interface MarketData {
@@ -51,6 +52,8 @@ export const TIMEFRAMES = [
 
     "5D",
 
+    "2W",
+
     "1M",
 
     "3M",
@@ -59,7 +62,7 @@ export const TIMEFRAMES = [
 
     "1Y",
 
-    // "5Y",
+    "5Y",
 
     "MAX",
 

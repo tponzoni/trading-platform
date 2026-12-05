@@ -58,7 +58,7 @@ export const DEFAULT_PORTFOLIOS = [
 
                 timestampUtc: new Date().toISOString(),
 
-                amount: 23000,
+                amount: 19000,
 
                 description: "Initial capital",
 

@@ -30,6 +30,10 @@ export function getHistoryDateRange(
             from.setDate(from.getDate() - 15);
             break;
 
+        case "2W":
+            from.setDate(from.getDate() - 30);
+            break;
+
         case "1M":
             from.setMonth(from.getMonth() - 1);
             break;

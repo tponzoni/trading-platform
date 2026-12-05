@@ -1,4 +1,5 @@
 import {
+  useCallback,
   useEffect,
   useMemo,
   useState,
@@ -55,6 +56,12 @@ import type {
   TradeSimulatorState,
 } from "../types";
 
+import {
+  getSavedStopLoss,
+  initializeStopLoss,
+  saveHigherStopLoss,
+} from "../../portfolio/services/stopLossService";
+
 const EMPTY_MARKET_DATA: MarketData = {
   quote: undefined,
   history: [],
@@ -100,6 +107,13 @@ export function TradeSimulator() {
 
   });
 
+  const [
+    savedStopPrice,
+    setSavedStopPrice,
+  ] = useState<number | undefined>(
+    undefined
+  );
+
   const symbolsAt52WeekHigh =
     useMemo(
       () =>
@@ -117,7 +131,13 @@ export function TradeSimulator() {
       .quote
       ?.price;
 
-  const stopPrice =
+  const selectedSymbol =
+    portfolio
+      ?.selectedSymbol
+      ?.trim()
+      .toUpperCase();
+
+  const calculatedStopPrice =
     currentPrice === undefined
 
       ? undefined
@@ -128,6 +148,10 @@ export function TradeSimulator() {
           ?.stopLossPercent ??
         15,
       );
+
+  const stopPrice =
+    savedStopPrice ??
+    calculatedStopPrice;
 
   useEffect(() => {
 
@@ -145,6 +169,87 @@ export function TradeSimulator() {
     workspace.portfolioId,
   ]);
 
+  useEffect(() => {
+
+    if (
+      !portfolio?.id ||
+      !selectedSymbol ||
+      calculatedStopPrice ===
+      undefined
+    ) {
+
+      setSavedStopPrice(
+        undefined
+      );
+
+      return;
+
+    }
+
+    const existingStopLoss =
+      getSavedStopLoss(
+        portfolio.id,
+        selectedSymbol
+      );
+
+    if (existingStopLoss) {
+
+      setSavedStopPrice(
+        existingStopLoss.price
+      );
+
+      return;
+
+    }
+
+    const initializedStopLoss =
+      initializeStopLoss(
+        portfolio.id,
+        selectedSymbol,
+        calculatedStopPrice
+      );
+
+    setSavedStopPrice(
+      initializedStopLoss.price
+    );
+
+  }, [
+    portfolio?.id,
+    selectedSymbol,
+    calculatedStopPrice,
+  ]);
+
+  const handleStopPriceSave =
+    useCallback(
+      (
+        newStopPrice: number
+      ): void => {
+
+        if (
+          !portfolio?.id ||
+          !selectedSymbol
+        ) {
+          return;
+        }
+
+        const savedStopLoss =
+          saveHigherStopLoss(
+            portfolio.id,
+            selectedSymbol,
+            newStopPrice
+          );
+
+        setSavedStopPrice(
+          savedStopLoss.price
+        );
+
+      },
+      [
+        portfolio?.id,
+        selectedSymbol,
+      ]
+    );
+
   async function handleLookup(
     requestedSymbol?: string,
     timeframe?: Timeframe
@@ -152,7 +257,7 @@ export function TradeSimulator() {
 
     const symbol = (
       typeof requestedSymbol ===
-      "string"
+        "string"
 
         ? requestedSymbol
 
@@ -221,7 +326,7 @@ export function TradeSimulator() {
           portfolio =>
 
             portfolio.id ===
-            current.portfolioId
+              current.portfolioId
 
               ? {
 
@@ -304,7 +409,7 @@ export function TradeSimulator() {
 
                 portfolio
                   .selectedSymbol ===
-                symbol
+                  symbol
 
                   ? symbols[0] ?? ""
 
@@ -442,6 +547,19 @@ export function TradeSimulator() {
               }
               stopPrice={
                 stopPrice
+              }
+
+
+              minimumStopPrice={
+
+                savedStopPrice
+
+              }
+
+              onStopPriceSave={
+
+                handleStopPriceSave
+
               }
             />
 
