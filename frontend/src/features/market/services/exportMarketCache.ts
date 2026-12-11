@@ -9,6 +9,10 @@ import {
 } from "./marketSeed";
 
 import {
+    getMarketRecord,
+} from "./marketRepository";
+
+import {
     toCachedHistory,
 } from "./historyMapper";
 
@@ -46,7 +50,10 @@ function loadStoredMarketCache(): StoredMarketCache {
 async function createCombinedHistoricalPriceSeed(
     symbol: string,
     cache: StoredMarketCache,
-): Promise<CachedHistoricalPrice[]> {
+): Promise<{
+    history: CachedHistoricalPrice[];
+    isOutdated: boolean;
+}> {
     const normalizedSymbol =
         symbol.trim().toUpperCase();
 
@@ -63,7 +70,18 @@ async function createCombinedHistoricalPriceSeed(
             )
         );
 
+    const seedByDate =
+        new Map<
+            number,
+            CachedHistoricalPrice
+        >();
+
     seed.forEach(candle => {
+        seedByDate.set(
+            candle[0],
+            candle,
+        );
+
         historyByDate.set(
             candle[0],
             candle,
@@ -73,8 +91,26 @@ async function createCombinedHistoricalPriceSeed(
     const cachedHistory =
         cache[normalizedSymbol]?.history;
 
+    let isOutdated = false;
+
     if (Array.isArray(cachedHistory)) {
         cachedHistory.forEach(candle => {
+            const seedCandle =
+                seedByDate.get(
+                    candle[0]
+                );
+
+            if (
+                !seedCandle ||
+                seedCandle.some(
+                    (value, index) =>
+                        value !==
+                        candle[index]
+                )
+            ) {
+                isOutdated = true;
+            }
+
             historyByDate.set(
                 candle[0],
                 candle,
@@ -82,13 +118,17 @@ async function createCombinedHistoricalPriceSeed(
         });
     }
 
-    return Array.from(
-        historyByDate.values()
-    ).sort(
-        (left, right) =>
-            left[0] -
-            right[0],
-    );
+    return {
+        history:
+            Array.from(
+                historyByDate.values()
+            ).sort(
+                (left, right) =>
+                    left[0] -
+                    right[0],
+            ),
+        isOutdated,
+    };
 }
 
 function serializeHistoricalPriceSeed(
@@ -169,7 +209,7 @@ export async function exportMarketCache(
     const cache =
         loadStoredMarketCache();
 
-    const seed =
+    const combined =
         await createCombinedHistoricalPriceSeed(
             normalizedSymbol,
             cache,
@@ -177,51 +217,76 @@ export async function exportMarketCache(
 
     downloadJson(
         `${normalizedSymbol}.json`,
-        seed,
+        combined.history,
     );
 }
 
-export async function exportMarketCacheSymbols(
-    symbols: readonly string[],
-): Promise<void> {
-    const normalizedSymbols =
-        Array.from(
-            new Set(
-                symbols.map(symbol =>
-                    symbol.trim().toUpperCase()
-                )
-            )
-        ).filter(Boolean);
-
-    if (
-        normalizedSymbols.length === 0
-    ) {
-        return;
-    }
-
+export async function exportOutdatedMarketCache(): Promise<void> {
     const cache =
         loadStoredMarketCache();
+
+    const symbols =
+        Object.keys(
+            cache
+        ).filter(
+            symbol =>
+                symbol.trim()
+        );
 
     const zip =
         new JSZip();
 
     await Promise.all(
-        normalizedSymbols.map(
-            async symbol => {
-                const history =
-                    await createCombinedHistoricalPriceSeed(
-                        symbol,
-                        cache,
-                    );
-
-                zip.file(
-                    `${symbol}.json`,
-                    serializeHistoricalPriceSeed(
-                        history
-                    ),
-                );
-            }
+        symbols.map(
+            symbol =>
+                getMarketRecord(
+                    symbol
+                )
         )
+    );
+
+    const refreshedCache =
+        loadStoredMarketCache();
+
+    const combinedResults =
+        await Promise.all(
+            symbols.map(
+                async symbol => {
+                    const combined =
+                        await createCombinedHistoricalPriceSeed(
+                            symbol,
+                            refreshedCache,
+                        );
+
+                    return {
+                        symbol,
+                        combined,
+                    };
+                }
+            )
+        );
+
+    const outdatedResults =
+        combinedResults.filter(
+            ({ combined }) =>
+                combined.isOutdated
+        );
+
+    if (
+        outdatedResults.length === 0
+    ) {
+        return;
+    }
+
+    outdatedResults.forEach(
+        ({ symbol, combined }) => {
+            zip.file(
+                `${symbol.trim().toUpperCase()}.json`,
+                serializeHistoricalPriceSeed(
+                    combined.history
+                ),
+            );
+        }
     );
 
     const archive =
@@ -230,7 +295,7 @@ export async function exportMarketCacheSymbols(
         });
 
     downloadBlob(
-        "portfolio-cache.zip",
+        "market-cache-updates.zip",
         archive,
     );
 }
