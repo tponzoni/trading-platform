@@ -1,5 +1,5 @@
 import type { StockQuote, HistoricalPrice } from "../market/types";
-export type { HistoricalPrice };
+export type { StockQuote, HistoricalPrice };
 
 
 export interface MarketData {
@@ -36,6 +36,9 @@ export interface TradeSimulatorState {
     // Current market data shown on screen.
     //
     marketData: MarketData;
+
+    comparisonMarketData:
+    MarketData[];
 
     //
     // UI state.

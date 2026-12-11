@@ -25,7 +25,15 @@ import {
 } from "./stopLossOverlay";
 
 export interface LightweightChartAdapter {
-  setHistory(history: HistoricalPrice[]): void;
+  setHistory(
+    history: HistoricalPrice[],
+    symbol?: string,
+  ): void;
+
+  setComparisonHistories(
+    histories:
+    readonly ComparisonHistory[],
+  ): void;
 
   setEvents(events: readonly MarketChartEvent[]): void;
 
@@ -37,6 +45,12 @@ export interface LightweightChartAdapter {
   resize(width: number, height: number): void;
 
   destroy(): void;
+}
+
+export interface ComparisonHistory {
+  symbol: string;
+  history:
+  readonly HistoricalPrice[];
 }
 
 export function createLightweightChart(
@@ -111,6 +125,23 @@ export function createLightweightChart(
       visible: false,
     },
   );
+
+  const comparisonSeries =
+    new Map<
+      string,
+      ISeriesApi<"Line">
+    >();
+
+  const comparisonColors = [
+    "#9333ea",
+    "#0891b2",
+    "#ea580c",
+    "#4f46e5",
+    "#65a30d",
+  ];
+
+  let activeSymbol:
+    string | undefined;
 
   const volumeSeries: ISeriesApi<"Histogram"> =
     chart.addSeries(HistogramSeries, {
@@ -189,7 +220,15 @@ export function createLightweightChart(
       handleVisibleRangeChanged
     );
 
-  function setHistory(history: HistoricalPrice[]): void {
+  function setHistory(
+    history: HistoricalPrice[],
+    symbol?: string,
+  ): void {
+    activeSymbol =
+      symbol
+        ?.trim()
+        .toUpperCase();
+
     candleSeries.setData(
       history.map(candle => ({
         time: candle.time as Time,
@@ -207,6 +246,12 @@ export function createLightweightChart(
       })),
     );
 
+    lineSeries.applyOptions({
+      title:
+        activeSymbol ??
+        "",
+    });
+
     volumeSeries.setData(
       history.map(candle => ({
         time: candle.time as Time,
@@ -223,6 +268,109 @@ export function createLightweightChart(
 
     eventOverlay.setHistory(history);
     stopLossOverlay.update();
+  }
+
+  function setComparisonHistories(
+    histories:
+    readonly ComparisonHistory[],
+  ): void {
+    const nextSymbols =
+      new Set(
+        histories
+          .map(item =>
+            item.symbol
+              .trim()
+              .toUpperCase()
+          )
+          .filter(
+            symbol =>
+              symbol !==
+              activeSymbol
+          )
+      );
+
+    comparisonSeries.forEach(
+      (series, symbol) => {
+        if (
+          nextSymbols.has(
+            symbol
+          )
+        ) {
+          return;
+        }
+
+        chart.removeSeries(
+          series
+        );
+        comparisonSeries.delete(
+          symbol
+        );
+      }
+    );
+
+    histories.forEach(
+      (item, index) => {
+        const symbol =
+          item.symbol
+            .trim()
+            .toUpperCase();
+
+        if (
+          !symbol ||
+          symbol ===
+          activeSymbol
+        ) {
+          return;
+        }
+
+        let series =
+          comparisonSeries.get(
+            symbol
+          );
+
+        if (!series) {
+          series =
+            chart.addSeries(
+              LineSeries,
+              {
+                color:
+                  comparisonColors[
+                    index %
+                    comparisonColors.length
+                  ],
+                lineWidth: 2,
+                priceLineVisible:
+                  false,
+                lastValueVisible:
+                  true,
+                crosshairMarkerVisible:
+                  false,
+                title:
+                  symbol,
+                visible:
+                  activeChartType ===
+                  "line",
+              },
+            );
+
+          comparisonSeries.set(
+            symbol,
+            series,
+          );
+        }
+
+        series.setData(
+          item.history.map(
+            candle => ({
+              time:
+                candle.time as Time,
+              value:
+                candle.close,
+            })
+          )
+        );
+      }
+    );
   }
 
   function setEvents(
@@ -253,6 +401,15 @@ export function createLightweightChart(
         "line",
 
     });
+
+    comparisonSeries.forEach(
+      series =>
+        series.applyOptions({
+          visible:
+            chartType ===
+            "line",
+        })
+    );
 
     stopLossOverlay.update();
 
@@ -347,6 +504,7 @@ export function createLightweightChart(
 
   return {
     setHistory,
+    setComparisonHistories,
     setEvents,
     setChartType,
     setStopPrice,

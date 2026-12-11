@@ -1,6 +1,5 @@
 import type { Portfolio } from "../types";
 
-import { getPortfolioCash } from "../calculations/cash";
 import { getMaximumTradeRisk } from "../calculations/risk";
 import { getStopLossPrice } from "../calculations/stopLoss";
 import { getLossPerShare } from "../calculations/lossPerShare";
@@ -22,8 +21,6 @@ export function PortfolioOverview({
     if (!portfolio) {
         return null;
     }
-
-    const cash = getPortfolioCash(portfolio);
 
     const maximumRisk = getMaximumTradeRisk(portfolio);
 

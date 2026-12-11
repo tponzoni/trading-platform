@@ -41,7 +41,12 @@ export async function getMarketData(
 
         return {
             quote:
-                marketRecord.quote,
+                marketRecord.quote
+                    ? {
+                        ...marketRecord.quote,
+                        symbol,
+                    }
+                    : undefined,
             history:
                 filterHistory(
                     marketRecord.history,

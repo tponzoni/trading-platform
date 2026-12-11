@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useRef } from "react";
 
 import type { MarketData } from "../types";
 
@@ -14,14 +14,26 @@ import type {
 } from "../../../shared/services/storage/userPreferences";
 
 import {
-  loadUserPreferences,
   updateUserPreferences,
 } from "../../../shared/services/storage/userPreferencesService";
 
 type MarketChartProps = {
 
+  selectedSymbol:
+  string | undefined;
+
   marketData:
   MarketData;
+
+  comparisonMarketData:
+  readonly MarketData[];
+
+  chartType:
+  ChartType;
+
+  onChartTypeChange(
+    chartType: ChartType
+  ): void;
 
   stopPrice:
   number | undefined;
@@ -35,13 +47,17 @@ type MarketChartProps = {
 
 };
 
-function loadPreferredChartType(): ChartType {
-  return loadUserPreferences().chartType ?? "candles";
-}
-
 export function MarketChart({
 
+  selectedSymbol,
+
   marketData,
+
+  comparisonMarketData,
+
+  chartType,
+
+  onChartTypeChange,
 
   stopPrice,
 
@@ -55,13 +71,6 @@ export function MarketChart({
   const chartRef = useRef<LightweightChartAdapter | undefined>(
     undefined,
   );
-
-  const [chartType, setChartType] = useState<ChartType>(
-    loadPreferredChartType,
-  );
-
-  const selectedSymbol =
-    marketData.quote?.symbol?.trim().toUpperCase();
 
   const chartEvents = useMemo(
     () =>
@@ -115,8 +124,38 @@ export function MarketChart({
   }, []);
 
   useEffect(() => {
-    chartRef.current?.setHistory(marketData.history);
-  }, [marketData.history]);
+    chartRef.current?.setHistory(
+      marketData.history,
+      selectedSymbol,
+    );
+  }, [
+    marketData.history,
+    selectedSymbol,
+  ]);
+
+  useEffect(() => {
+    chartRef.current?.setComparisonHistories(
+      comparisonMarketData
+        .map(item => ({
+          symbol:
+            item.quote?.symbol,
+          history:
+            item.history,
+        }))
+        .filter(
+          (
+            item,
+          ): item is {
+            symbol: string;
+            history:
+            MarketData["history"];
+          } =>
+            item.symbol !== undefined
+        )
+    );
+  }, [
+    comparisonMarketData,
+  ]);
 
   useEffect(() => {
     chartRef.current?.setEvents(chartEvents);
@@ -150,7 +189,9 @@ export function MarketChart({
   function handleChartTypeSelected(
     selectedChartType: ChartType,
   ): void {
-    setChartType(selectedChartType);
+    onChartTypeChange(
+      selectedChartType
+    );
 
     updateUserPreferences({
       chartType: selectedChartType,

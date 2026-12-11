@@ -34,6 +34,10 @@ import {
 } from "../services/marketData";
 
 import {
+  getCompanyProfile,
+} from "../../market/services/companyProfileRepository";
+
+import {
   getSymbolIndicators,
 } from "../../market/services/getSymbolIndicators";
 
@@ -55,6 +59,9 @@ import type {
   Timeframe,
   TradeSimulatorState,
 } from "../types";
+import type {
+  ChartType,
+} from "../../../shared/services/storage/userPreferences";
 
 import {
   getSavedStopLoss,
@@ -99,6 +106,9 @@ export function TradeSimulator() {
       marketData:
         EMPTY_MARKET_DATA,
 
+      comparisonMarketData:
+        [],
+
       isLoading: false,
 
       error: null,
@@ -112,6 +122,16 @@ export function TradeSimulator() {
     setSavedStopPrice,
   ] = useState<number | undefined>(
     undefined
+  );
+
+  const [
+    chartType,
+    setChartType,
+  ] = useState<ChartType>(
+    () =>
+      loadUserPreferences()
+        .chartType ??
+      "candles"
   );
 
   const symbolIndicators =
@@ -254,7 +274,8 @@ export function TradeSimulator() {
 
   async function handleLookup(
     requestedSymbol?: string,
-    timeframe?: Timeframe
+    timeframe?: Timeframe,
+    compareSelectedSymbol = false,
   ): Promise<void> {
 
     const symbol = (
@@ -271,6 +292,10 @@ export function TradeSimulator() {
     if (!symbol) {
       return;
     }
+
+    void getCompanyProfile(
+      symbol
+    );
 
     setState(current => ({
 
@@ -358,20 +383,41 @@ export function TradeSimulator() {
 
     }));
 
-    setState(current => ({
+    setState(current => {
+      const comparisonMarketData =
+        compareSelectedSymbol
+          ? [
+              current.marketData,
+              ...current.comparisonMarketData,
+              marketData,
+            ].filter(
+              (item, index, items) =>
+                item.quote?.symbol &&
+                items.findIndex(
+                  candidate =>
+                    candidate.quote?.symbol ===
+                    item.quote?.symbol
+                ) === index
+            )
+          : [];
 
-      ...current,
+      return {
 
-      searchText:
-        symbol,
+        ...current,
 
-      marketData,
+        searchText:
+          symbol,
 
-      isLoading: false,
+        marketData,
 
-      error: null,
+        comparisonMarketData,
 
-    }));
+        isLoading: false,
+
+        error: null,
+
+      };
+    });
 
   }
 
@@ -528,8 +574,21 @@ export function TradeSimulator() {
           onSelect={
             handleLookup
           }
+          onCompareSelect={
+            symbol => {
+              void handleLookup(
+                symbol,
+                undefined,
+                true,
+              );
+            }
+          }
           onDelete={
             handleSymbolDeleted
+          }
+          isLineMode={
+            chartType ===
+            "line"
           }
         />
 
@@ -547,8 +606,20 @@ export function TradeSimulator() {
           <div className="flex-1 min-h-0">
 
             <MarketChart
+              selectedSymbol={
+                selectedSymbol
+              }
               marketData={
                 state.marketData
+              }
+              comparisonMarketData={
+                state.comparisonMarketData
+              }
+              chartType={
+                chartType
+              }
+              onChartTypeChange={
+                setChartType
               }
               stopPrice={
                 stopPrice

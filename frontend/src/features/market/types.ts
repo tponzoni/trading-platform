@@ -3,6 +3,13 @@ export interface StockQuote {
     price: number;
 }
 
+export interface CompanyProfile {
+    symbol: string;
+    name: string;
+    industry?: string;
+    exchange?: string;
+}
+
 export interface HistoricalPrice {
     time: string;
     open: number;

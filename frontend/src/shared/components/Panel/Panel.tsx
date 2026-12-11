@@ -4,7 +4,6 @@ type PanelProps = {
 };
 
 export function Panel({
-  title,
   children,
 }: PanelProps) {
   return (
