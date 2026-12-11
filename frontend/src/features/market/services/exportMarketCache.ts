@@ -1,7 +1,16 @@
 import type {
     CachedHistoricalPrice,
-    MarketSeed,
 } from "../types";
+
+import JSZip from "jszip";
+
+import {
+    getSymbolSeedHistory,
+} from "./marketSeed";
+
+import {
+    toCachedHistory,
+} from "./historyMapper";
 
 interface StoredMarketData {
     history?: CachedHistoricalPrice[];
@@ -14,9 +23,6 @@ type StoredMarketCache = Record<
 
 const STORAGE_KEY =
     "marketCache";
-
-const EXPORT_FILE_NAME =
-    "historical-price-seed.json";
 
 function loadStoredMarketCache(): StoredMarketCache {
     const value =
@@ -37,52 +43,80 @@ function loadStoredMarketCache(): StoredMarketCache {
     }
 }
 
-function createHistoricalPriceSeed(
+async function createCombinedHistoricalPriceSeed(
+    symbol: string,
     cache: StoredMarketCache,
-): MarketSeed {
-    const seed: MarketSeed = {};
+): Promise<CachedHistoricalPrice[]> {
+    const normalizedSymbol =
+        symbol.trim().toUpperCase();
 
-    for (
-        const [
-            symbol,
-            marketData,
-        ] of Object.entries(cache)
-    ) {
-        const history =
-            marketData.history;
+    const historyByDate =
+        new Map<
+            number,
+            CachedHistoricalPrice
+        >();
 
-        if (
-            !Array.isArray(history) ||
-            history.length === 0
-        ) {
-            continue;
-        }
+    const seed =
+        toCachedHistory(
+            await getSymbolSeedHistory(
+                normalizedSymbol
+            )
+        );
 
-        seed[symbol] = history;
+    seed.forEach(candle => {
+        historyByDate.set(
+            candle[0],
+            candle,
+        );
+    });
+
+    const cachedHistory =
+        cache[normalizedSymbol]?.history;
+
+    if (Array.isArray(cachedHistory)) {
+        cachedHistory.forEach(candle => {
+            historyByDate.set(
+                candle[0],
+                candle,
+            );
+        });
     }
 
-    return seed;
+    return Array.from(
+        historyByDate.values()
+    ).sort(
+        (left, right) =>
+            left[0] -
+            right[0],
+    );
 }
 
-function downloadJson(
+function serializeHistoricalPriceSeed(
+    history: CachedHistoricalPrice[],
+): string {
+    const candles =
+        history.map(
+            (candle, index) =>
+                `    [${candle.join(",")}]` +
+                (
+                    index <
+                    history.length - 1
+                        ? ","
+                        : ""
+                )
+        );
+
+    return [
+        "[",
+        ...candles,
+        "]",
+    ].join("\n");
+}
+
+function downloadBlob(
     filename: string,
-    value: unknown,
+    blob: Blob,
 ): void {
-    const json =
-        JSON.stringify(
-            value,
-            null,
-            4,
-        );
-
-    const blob =
-        new Blob(
-            [json],
-            {
-                type: "application/json",
-            },
-        );
-
     const url =
         URL.createObjectURL(blob);
 
@@ -100,17 +134,103 @@ function downloadJson(
     URL.revokeObjectURL(url);
 }
 
-export function exportMarketCache(): void {
+function downloadJson(
+    filename: string,
+    value: CachedHistoricalPrice[],
+): void {
+    const blob =
+        new Blob(
+            [
+                serializeHistoricalPriceSeed(
+                    value
+                ),
+            ],
+            {
+                type: "application/json",
+            },
+        );
+
+    downloadBlob(
+        filename,
+        blob,
+    );
+}
+
+export async function exportMarketCache(
+    symbol: string,
+): Promise<void> {
+    const normalizedSymbol =
+        symbol.trim().toUpperCase();
+
+    if (!normalizedSymbol) {
+        return;
+    }
+
     const cache =
         loadStoredMarketCache();
 
     const seed =
-        createHistoricalPriceSeed(
+        await createCombinedHistoricalPriceSeed(
+            normalizedSymbol,
             cache,
         );
 
     downloadJson(
-        EXPORT_FILE_NAME,
+        `${normalizedSymbol}.json`,
         seed,
+    );
+}
+
+export async function exportMarketCacheSymbols(
+    symbols: readonly string[],
+): Promise<void> {
+    const normalizedSymbols =
+        Array.from(
+            new Set(
+                symbols.map(symbol =>
+                    symbol.trim().toUpperCase()
+                )
+            )
+        ).filter(Boolean);
+
+    if (
+        normalizedSymbols.length === 0
+    ) {
+        return;
+    }
+
+    const cache =
+        loadStoredMarketCache();
+
+    const zip =
+        new JSZip();
+
+    await Promise.all(
+        normalizedSymbols.map(
+            async symbol => {
+                const history =
+                    await createCombinedHistoricalPriceSeed(
+                        symbol,
+                        cache,
+                    );
+
+                zip.file(
+                    `${symbol}.json`,
+                    serializeHistoricalPriceSeed(
+                        history
+                    ),
+                );
+            }
+        )
+    );
+
+    const archive =
+        await zip.generateAsync({
+            type: "blob",
+        });
+
+    downloadBlob(
+        "portfolio-cache.zip",
+        archive,
     );
 }

@@ -18,7 +18,7 @@ import {
 } from "./marketDataCache";
 
 import {
-    getSeedHistory,
+    getSymbolSeedHistory,
 } from "./marketSeed";
 
 import {
@@ -86,7 +86,7 @@ async function loadMarketRecord(
     // Load the permanent historical baseline.
     //
     const seedHistory =
-        getSeedHistory(
+        await getSymbolSeedHistory(
             symbol
         );
 
@@ -99,9 +99,22 @@ async function loadMarketRecord(
             symbol
         );
 
+    const seedDates =
+        new Set(
+            seedHistory.map(
+                candle =>
+                    candle.time
+            )
+        );
+
     const cachedDelta =
-        cached?.history ??
-        [];
+        (cached?.history ?? [])
+            .filter(
+                candle =>
+                    !seedDates.has(
+                        candle.time
+                    )
+            );
 
     //
     // Merge seed and local delta before

@@ -8,11 +8,21 @@ import { PortfolioOverview } from "./PortfolioOverview";
 import { ResearchNotes } from "../../research/ui/ResearchNotes";
 
 import {
-    exportMarketCache,
+    exportMarketCacheSymbols,
 } from "../../market/services/exportMarketCache";
 
 export function PortfolioManager() {
     const { workspace, setWorkspace } = useWorkspace();
+
+    const selectedPortfolio =
+        workspace.portfolios.find(
+            (portfolio) =>
+                portfolio.id ===
+                workspace.portfolioId,
+        );
+
+    const selectedSymbols =
+        selectedPortfolio?.symbols ?? [];
 
     function handlePortfolioSelected(portfolioId: string) {
         setWorkspace((current) => ({
@@ -129,7 +139,11 @@ export function PortfolioManager() {
 
                     <button
                         type="button"
-                        onClick={exportMarketCache}
+                        onClick={() => {
+                            void exportMarketCacheSymbols(
+                                selectedSymbols,
+                            );
+                        }}
                         className="rounded border px-3 py-1 text-sm"
                     >
                         Cache
