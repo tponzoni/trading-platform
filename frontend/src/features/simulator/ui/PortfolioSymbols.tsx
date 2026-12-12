@@ -92,6 +92,13 @@ export function PortfolioSymbols({
     useRef(false);
 
   const [
+    draggingSymbol,
+    setDraggingSymbol,
+  ] = useState<string | undefined>(
+    undefined
+  );
+
+  const [
     companyProfileStates,
     setCompanyProfileStates,
   ] = useState<
@@ -401,6 +408,9 @@ export function PortfolioSymbols({
                 true;
               draggedSymbol.current =
                 symbol;
+              setDraggingSymbol(
+                symbol
+              );
               event.dataTransfer.effectAllowed =
                 "move";
               event.dataTransfer.setData(
@@ -425,6 +435,9 @@ export function PortfolioSymbols({
             onDragEnd={() => {
               draggedSymbol.current =
                 undefined;
+              setDraggingSymbol(
+                undefined
+              );
 
               window.setTimeout(() => {
                 didDrag.current =
@@ -491,9 +504,14 @@ export function PortfolioSymbols({
               px-2
               py-1
               text-sm
-              cursor-move
               select-none
               transition-colors
+              ${
+                draggingSymbol ===
+                  symbol
+                  ? "cursor-move"
+                  : "cursor-pointer"
+              }
               ${selectionClassName}
               ${borderClassName}
             `}
