@@ -8,14 +8,48 @@ export interface SavedStopLoss {
 
 }
 
+type CompactStopLoss =
+  string;
+
 type SymbolStopLossMap =
-  Record<string, SavedStopLoss>;
+  Record<string, CompactStopLoss>;
 
 type PortfolioStopLossMap =
   Record<string, SymbolStopLossMap>;
 
 const STORAGE_KEY =
   "stopLosses";
+
+const MANUAL_STORAGE_KEY =
+  "manualStopLosses";
+
+type LegacySavedStopLoss = {
+  price: number;
+  updatedAt: string;
+  isManual?: boolean;
+};
+
+type StoredStopLoss =
+  CompactStopLoss |
+  LegacySavedStopLoss;
+
+type StoredPortfolioStopLossMap =
+  Record<
+    string,
+    Record<
+      string,
+      StoredStopLoss
+    >
+  >;
+
+type ManualStopLossMap =
+  Record<
+    string,
+    Record<
+      string,
+      true
+    >
+  >;
 
 function normalizeSymbol(
   symbol: string
@@ -25,6 +59,93 @@ function normalizeSymbol(
     .trim()
     .toUpperCase();
 
+}
+
+function formatUpdatedDate(
+  value: string,
+): string {
+  return value
+    .slice(0, 10)
+    .replaceAll("-", "");
+}
+
+function getCurrentUpdatedDate():
+  string {
+  return formatUpdatedDate(
+    new Date().toISOString()
+  );
+}
+
+function loadManualStopLosses():
+  ManualStopLossMap {
+  const value =
+    localStorage.getItem(
+      MANUAL_STORAGE_KEY
+    );
+
+  if (!value) {
+    return {};
+  }
+
+  try {
+    return JSON.parse(
+      value
+    ) as ManualStopLossMap;
+  } catch {
+    return {};
+  }
+}
+
+function saveManualStopLosses(
+  manualStopLosses:
+    ManualStopLossMap,
+): void {
+  if (
+    Object.keys(
+      manualStopLosses
+    ).length === 0
+  ) {
+    localStorage.removeItem(
+      MANUAL_STORAGE_KEY
+    );
+    return;
+  }
+
+  localStorage.setItem(
+    MANUAL_STORAGE_KEY,
+    JSON.stringify(
+      manualStopLosses
+    ),
+  );
+}
+
+function parseCompactStopLoss(
+  value: CompactStopLoss,
+  isManual: boolean,
+): SavedStopLoss | undefined {
+  const [
+    priceValue,
+    updatedAt,
+  ] = value.split(",");
+
+  const price =
+    Number(priceValue);
+
+  if (
+    !Number.isFinite(price) ||
+    price <= 0 ||
+    !/^\d{8}$/.test(
+      updatedAt ?? ""
+    )
+  ) {
+    return undefined;
+  }
+
+  return {
+    price,
+    updatedAt,
+    isManual,
+  };
 }
 
 function loadStopLosses():
@@ -40,11 +161,105 @@ function loadStopLosses():
   }
 
   try {
+    const stored =
+      JSON.parse(
+        value
+      ) as StoredPortfolioStopLossMap;
 
-    return JSON.parse(
-      value
-    ) as PortfolioStopLossMap;
+    const compact:
+      PortfolioStopLossMap = {};
 
+    const manual =
+      loadManualStopLosses();
+
+    let migrated =
+      false;
+
+    for (
+      const [
+        portfolioId,
+        symbols,
+      ] of Object.entries(stored)
+    ) {
+      compact[portfolioId] = {};
+
+      for (
+        const [
+          symbol,
+          stopLoss,
+        ] of Object.entries(symbols)
+      ) {
+        if (
+          typeof stopLoss ===
+          "string"
+        ) {
+          const [
+            priceValue,
+            updatedAt,
+          ] =
+            stopLoss.split(",");
+
+          const price =
+            Number(priceValue);
+
+          if (
+            Number.isFinite(
+              price
+            ) &&
+            price > 0
+          ) {
+            compact[portfolioId][symbol] =
+              `${price.toFixed(2)},${
+                /^\d{8}$/.test(
+                  updatedAt ?? ""
+                )
+                  ? updatedAt
+                  : getCurrentUpdatedDate()
+              }`;
+
+            if (
+              stopLoss !==
+              compact[portfolioId][symbol]
+            ) {
+              migrated =
+                true;
+            }
+          }
+
+          continue;
+        }
+
+        migrated =
+          true;
+
+        compact[portfolioId][symbol] =
+          `${stopLoss.price.toFixed(2)},${
+            formatUpdatedDate(
+              stopLoss.updatedAt
+            )
+          }`;
+
+        if (
+          stopLoss.isManual
+        ) {
+          manual[portfolioId] ??= {};
+          manual[portfolioId][symbol] =
+            true;
+        }
+      }
+    }
+
+    if (migrated) {
+      saveStopLosses(
+        compact
+      );
+
+      saveManualStopLosses(
+        manual
+      );
+    }
+
+    return compact;
   } catch {
 
     return {};
@@ -70,6 +285,39 @@ function saveStopLosses(
 
 }
 
+function markManualStopLoss(
+  portfolioId: string,
+  symbol: string,
+  isManual: boolean,
+): void {
+  const manual =
+    loadManualStopLosses();
+
+  if (isManual) {
+    manual[portfolioId] ??= {};
+    manual[portfolioId][symbol] =
+      true;
+  } else {
+    delete manual[
+      portfolioId
+    ]?.[symbol];
+
+    if (
+      Object.keys(
+        manual[portfolioId] ?? {}
+      ).length === 0
+    ) {
+      delete manual[
+        portfolioId
+      ];
+    }
+  }
+
+  saveManualStopLosses(
+    manual
+  );
+}
+
 export function getSavedStopLoss(
   portfolioId: string,
   symbol: string
@@ -78,9 +326,27 @@ export function getSavedStopLoss(
   const stopLosses =
     loadStopLosses();
 
-  return stopLosses
-    [portfolioId]
-    ?.[normalizeSymbol(symbol)];
+  const normalizedSymbol =
+    normalizeSymbol(symbol);
+
+  const compact =
+    stopLosses[
+      portfolioId
+    ]?.[normalizedSymbol];
+
+  if (!compact) {
+    return undefined;
+  }
+
+  const manual =
+    loadManualStopLosses();
+
+  return parseCompactStopLoss(
+    compact,
+    manual[portfolioId]?.[
+      normalizedSymbol
+    ] === true,
+  );
 
 }
 
@@ -134,9 +400,10 @@ export function saveHigherStopLoss(
     loadStopLosses();
 
   const existingStopLoss =
-    stopLosses
-      [portfolioId]
-      ?.[normalizedSymbol];
+    getSavedStopLoss(
+      portfolioId,
+      normalizedSymbol,
+    );
 
   if (
     existingStopLoss &&
@@ -152,29 +419,32 @@ export function saveHigherStopLoss(
   const savedStopLoss:
     SavedStopLoss = {
 
-    price,
+    price:
+      Number(
+        price.toFixed(2)
+      ),
 
     updatedAt:
-      new Date().toISOString(),
+      getCurrentUpdatedDate(),
 
     isManual,
 
   };
 
   saveStopLosses({
-
     ...stopLosses,
-
     [portfolioId]: {
-
       ...stopLosses[portfolioId],
-
       [normalizedSymbol]:
-        savedStopLoss,
-
+        `${savedStopLoss.price.toFixed(2)},${savedStopLoss.updatedAt}`,
     },
-
   });
+
+  markManualStopLoss(
+    portfolioId,
+    normalizedSymbol,
+    isManual,
+  );
 
   return savedStopLoss;
 
