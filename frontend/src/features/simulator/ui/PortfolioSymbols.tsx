@@ -501,9 +501,9 @@ export function PortfolioSymbols({
               relative
               rounded
               border-2
-              px-2
-              py-1
-              text-sm
+              px-1.5
+              py-0.5
+              text-xs
               select-none
               transition-colors
               ${

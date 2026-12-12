@@ -15,7 +15,7 @@ export function TimeframeSelector({
     onSelect,
 }: TimeframeSelectorProps) {
     return (
-        <div className="flex items-center gap-1">
+        <div className="flex items-center gap-0.5">
             {TIMEFRAMES.map((timeframe) => (
                 <button
                     key={timeframe}
@@ -23,8 +23,8 @@ export function TimeframeSelector({
                     onClick={() => onSelect(timeframe)}
                     className={
                         selected === timeframe
-                            ? "rounded bg-blue-600 px-2 py-1 text-xs font-medium text-white"
-                            : "rounded px-2 py-1 text-xs hover:bg-gray-100"
+                            ? "rounded bg-blue-600 px-1 py-0.5 text-[10px] font-medium text-white"
+                            : "rounded px-1 py-0.5 text-[10px] hover:bg-gray-100"
                     }
                 >
                     {timeframe}

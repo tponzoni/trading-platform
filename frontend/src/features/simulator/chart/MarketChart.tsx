@@ -13,10 +13,6 @@ import type {
   ChartType,
 } from "../../../shared/services/storage/userPreferences";
 
-import {
-  updateUserPreferences,
-} from "../../../shared/services/storage/userPreferencesService";
-
 type MarketChartProps = {
 
   isPortfolioCollapsed:
@@ -33,10 +29,6 @@ type MarketChartProps = {
 
   chartType:
   ChartType;
-
-  onChartTypeChange(
-    chartType: ChartType
-  ): void;
 
   stopPrice:
   number | undefined;
@@ -61,8 +53,6 @@ export function MarketChart({
   comparisonMarketData,
 
   chartType,
-
-  onChartTypeChange,
 
   stopPrice,
 
@@ -255,81 +245,8 @@ export function MarketChart({
     chartRef.current?.setChartType(chartType);
   }, [chartType]);
 
-  function handleChartTypeSelected(
-    selectedChartType: ChartType,
-  ): void {
-    onChartTypeChange(
-      selectedChartType
-    );
-
-    updateUserPreferences({
-      chartType: selectedChartType,
-    });
-  }
-
-  const activeButtonClassName = `
-    rounded
-    bg-white
-    px-3
-    py-1
-    text-sm
-    font-medium
-    shadow-sm
-  `;
-
-  const inactiveButtonClassName = `
-    rounded
-    px-3
-    py-1
-    text-sm
-    text-gray-500
-    hover:bg-white
-    hover:text-gray-900
-  `;
-
   return (
     <div className="flex h-full min-h-0 flex-col">
-      <div className="mb-2 flex justify-end">
-        <div
-          className="
-            inline-flex
-            rounded
-            border
-            border-gray-200
-            bg-gray-50
-            p-0.5
-          "
-          role="group"
-          aria-label="Chart type"
-        >
-          <button
-            type="button"
-            aria-pressed={chartType === "candles"}
-            onClick={() => handleChartTypeSelected("candles")}
-            className={
-              chartType === "candles"
-                ? `${activeButtonClassName} text-gray-900`
-                : inactiveButtonClassName
-            }
-          >
-            Candles
-          </button>
-
-          <button
-            type="button"
-            aria-pressed={chartType === "line"}
-            onClick={() => handleChartTypeSelected("line")}
-            className={
-              chartType === "line"
-                ? `${activeButtonClassName} text-blue-600`
-                : `${inactiveButtonClassName} hover:text-blue-600`
-            }
-          >
-            Line
-          </button>
-        </div>
-      </div>
-
       <div
         ref={containerRef}
         className="

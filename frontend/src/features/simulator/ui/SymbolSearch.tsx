@@ -92,7 +92,7 @@ export function SymbolSearch({
         placeholder="Stock symbol (e.g. AAPL)"
         readOnly={isLoading}
         aria-busy={isLoading}
-        className="w-16 rounded-sm border px-1 py-2 outline-none focus:ring-2 focus:ring-blue-500 read-only:cursor-wait read-only:opacity-70"
+        className="w-14 rounded-sm border px-1 py-1 text-xs outline-none focus:ring-2 focus:ring-blue-500 read-only:cursor-wait read-only:opacity-70"
         onChange={(event) =>
           onChange(
             event.target.value.toUpperCase()

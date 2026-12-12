@@ -552,11 +552,25 @@ export function TradeSimulator({
 
   }
 
+  function handleChartTypeChanged(
+    selectedChartType:
+      ChartType
+  ): void {
+    setChartType(
+      selectedChartType
+    );
+
+    updateUserPreferences({
+      chartType:
+        selectedChartType,
+    });
+  }
+
   return (
 
     <Panel title="">
 
-      <div className="flex h-full min-h-0 flex-col gap-4">
+      <div className="flex h-full min-h-0 flex-col gap-2">
 
         <div className="flex items-center gap-4">
 
@@ -647,14 +661,71 @@ export function TradeSimulator({
           }
         />
 
-        <TimeframeSelector
-          selected={
-            state.timeframe
-          }
-          onSelect={
-            handleTimeframeChanged
-          }
-        />
+        <div className="flex items-center justify-between gap-2">
+          <TimeframeSelector
+            selected={
+              state.timeframe
+            }
+            onSelect={
+              handleTimeframeChanged
+            }
+          />
+
+          <div
+            className="
+              inline-flex
+              rounded
+              border
+              border-gray-200
+              bg-gray-50
+              p-0.5
+            "
+            role="group"
+            aria-label="Chart type"
+          >
+            <button
+              type="button"
+              aria-pressed={
+                chartType ===
+                "candles"
+              }
+              onClick={() =>
+                handleChartTypeChanged(
+                  "candles"
+                )
+              }
+              className={
+                chartType ===
+                  "candles"
+                  ? "rounded bg-white px-1.5 py-0.5 text-[10px] font-medium text-gray-900 shadow-sm"
+                  : "rounded px-1.5 py-0.5 text-[10px] text-gray-500 hover:bg-white hover:text-gray-900"
+              }
+            >
+              Candles
+            </button>
+
+            <button
+              type="button"
+              aria-pressed={
+                chartType ===
+                "line"
+              }
+              onClick={() =>
+                handleChartTypeChanged(
+                  "line"
+                )
+              }
+              className={
+                chartType ===
+                  "line"
+                  ? "rounded bg-white px-1.5 py-0.5 text-[10px] font-medium text-blue-600 shadow-sm"
+                  : "rounded px-1.5 py-0.5 text-[10px] text-gray-500 hover:bg-white hover:text-blue-600"
+              }
+            >
+              Line
+            </button>
+          </div>
+        </div>
 
         {!state.isLoading && (
 
@@ -675,9 +746,6 @@ export function TradeSimulator({
               }
               chartType={
                 chartType
-              }
-              onChartTypeChange={
-                setChartType
               }
               stopPrice={
                 stopPrice
