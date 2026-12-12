@@ -36,6 +36,13 @@ export function loadUserPreferences(): UserPreferences {
 
       },
 
+      isPortfolioCollapsed:
+        stored.layout
+          ?.isPortfolioCollapsed ??
+        EMPTY_USER_PREFERENCES
+          .layout
+          .isPortfolioCollapsed,
+
     },
 
   };

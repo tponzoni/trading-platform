@@ -19,6 +19,9 @@ import {
 
 type MarketChartProps = {
 
+  isPortfolioCollapsed:
+  boolean;
+
   selectedSymbol:
   string | undefined;
 
@@ -49,6 +52,8 @@ type MarketChartProps = {
 
 export function MarketChart({
 
+  isPortfolioCollapsed,
+
   selectedSymbol,
 
   marketData,
@@ -75,6 +80,17 @@ export function MarketChart({
   const chartEvents = useMemo(
     () =>
       MARKET_CHART_EVENTS.filter(event => {
+        const firstVisibleDate =
+          marketData.history[0]?.time;
+
+        if (
+          firstVisibleDate &&
+          event.date <
+            firstVisibleDate
+        ) {
+          return false;
+        }
+
         if (!event.symbols || event.symbols.length === 0) {
           return true;
         }
@@ -88,7 +104,10 @@ export function MarketChart({
             symbol.trim().toUpperCase() === selectedSymbol,
         );
       }),
-    [selectedSymbol],
+    [
+      selectedSymbol,
+      marketData.history,
+    ],
   );
 
   useEffect(() => {
@@ -102,6 +121,9 @@ export function MarketChart({
 
     chartRef.current = chart;
 
+    let resizeFrame =
+      0;
+
     const resizeObserver = new ResizeObserver(entries => {
       const entry = entries[0];
 
@@ -111,17 +133,64 @@ export function MarketChart({
 
       const { width, height } = entry.contentRect;
 
-      chart.resize(width, height);
+      cancelAnimationFrame(
+        resizeFrame
+      );
+
+      resizeFrame =
+        requestAnimationFrame(() => {
+          chart.refresh(
+            width,
+            height,
+          );
+        });
     });
 
     resizeObserver.observe(container);
 
     return () => {
+      cancelAnimationFrame(
+        resizeFrame
+      );
       resizeObserver.disconnect();
       chart.destroy();
       chartRef.current = undefined;
     };
   }, []);
+
+  useEffect(() => {
+    let secondFrame =
+      0;
+
+    const firstFrame =
+      requestAnimationFrame(() => {
+        secondFrame =
+          requestAnimationFrame(() => {
+            const container =
+              containerRef.current;
+
+            if (!container) {
+              return;
+            }
+
+            chartRef.current?.refresh(
+              container.clientWidth,
+              container.clientHeight,
+            );
+          });
+      });
+
+    return () => {
+      cancelAnimationFrame(
+        firstFrame
+      );
+      cancelAnimationFrame(
+        secondFrame
+      );
+    };
+  }, [
+    isPortfolioCollapsed,
+  ]);
 
   useEffect(() => {
     chartRef.current?.setHistory(

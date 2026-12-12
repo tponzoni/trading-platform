@@ -74,7 +74,14 @@ const EMPTY_MARKET_DATA: MarketData = {
   history: [],
 };
 
-export function TradeSimulator() {
+type TradeSimulatorProps = {
+  isPortfolioCollapsed:
+  boolean;
+};
+
+export function TradeSimulator({
+  isPortfolioCollapsed,
+}: TradeSimulatorProps) {
 
   const {
     workspace,
@@ -586,6 +593,10 @@ export function TradeSimulator() {
                 state.marketData
                   .quote
               }
+              history={
+                state.marketData
+                  .history
+              }
             />
 
           )}
@@ -650,6 +661,9 @@ export function TradeSimulator() {
           <div className="flex-1 min-h-0">
 
             <MarketChart
+              isPortfolioCollapsed={
+                isPortfolioCollapsed
+              }
               selectedSymbol={
                 selectedSymbol
               }

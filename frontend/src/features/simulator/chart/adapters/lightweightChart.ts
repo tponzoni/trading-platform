@@ -44,6 +44,8 @@ export interface LightweightChartAdapter {
 
   resize(width: number, height: number): void;
 
+  refresh(width: number, height: number): void;
+
   destroy(): void;
 }
 
@@ -485,6 +487,24 @@ export function createLightweightChart(
 
   }
 
+  function refresh(
+    width: number,
+    height: number
+  ): void {
+    resize(
+      width,
+      height
+    );
+
+    chart
+      .timeScale()
+      .fitContent();
+
+    eventOverlay.update();
+
+    stopLossOverlay.update();
+  }
+
   function destroy(): void {
 
     chart
@@ -508,6 +528,7 @@ export function createLightweightChart(
     setChartType,
     setStopPrice,
     resize,
+    refresh,
     destroy,
   };
 }

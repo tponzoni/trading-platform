@@ -11,6 +11,7 @@ export interface UserPreferences {
     timeframe: Timeframe;
     layout: {
         panelLayout: WorkspacePanelLayout;
+        isPortfolioCollapsed: boolean;
     }
     chartType: ChartType;
 }
@@ -21,7 +22,8 @@ export const EMPTY_USER_PREFERENCES: UserPreferences = {
     panelLayout: {
       simulator: 80,
       portfolio: 20
-    }
+    },
+    isPortfolioCollapsed: false,
   },
   chartType: "candles"
 };

@@ -16,6 +16,7 @@ const RANGE_CANDLE_COUNTS: Partial<Record<Timeframe, number>> = {
   "1Y": 252,
   "2Y": 504,
   "5Y": 1260,
+  "10Y": 2520,
 };
 
 const RECENT_VOLUME_SESSIONS = 5;
@@ -90,6 +91,7 @@ export function getSymbolIndicators(
     timeframe === "1Y" ||
     timeframe === "2Y" ||
     timeframe === "5Y" ||
+    timeframe === "10Y" ||
     timeframe === "MAX";
 
   for (const symbol of symbols) {

@@ -40,13 +40,48 @@ export function Workspace() {
 
   }
 
+  function handlePortfolioCollapsedChanged(
+    isPortfolioCollapsed:
+      boolean
+  ): void {
+    const updatedPreferences = {
+
+      ...preferences,
+
+      layout: {
+
+        ...preferences.layout,
+
+        isPortfolioCollapsed,
+
+      },
+
+    };
+
+    setPreferences(
+      updatedPreferences
+    );
+
+    updateUserPreferences(
+      updatedPreferences
+    );
+  }
+
   return (
 
     <main className="flex flex-1 min-h-0 overflow-hidden p-4">
 
       <SplitView
 
-        primary={<TradeSimulator />}
+        primary={
+          <TradeSimulator
+            isPortfolioCollapsed={
+              preferences
+                .layout
+                .isPortfolioCollapsed
+            }
+          />
+        }
 
         secondary={<PortfolioManager />}
 
@@ -56,6 +91,16 @@ export function Workspace() {
 
         onPanelLayoutChanged={
           handlePanelLayoutChanged
+        }
+
+        isPortfolioCollapsed={
+          preferences
+            .layout
+            .isPortfolioCollapsed
+        }
+
+        onPortfolioCollapsedChanged={
+          handlePortfolioCollapsedChanged
         }
 
       />

@@ -525,20 +525,22 @@ export function PortfolioSymbols({
                 pointer-events-none
                 invisible
                 absolute
-                left-1/2
-                bottom-full
+                left-0
+                top-full
                 z-20
-                mb-2
-                -translate-x-1/2
+                mt-2
                 max-w-64
+                whitespace-nowrap
                 rounded
-                bg-gray-900
+                border
+                border-gray-300
+                bg-white/90
                 px-2
                 py-1
                 text-xs
-                text-white
+                text-gray-900
                 opacity-0
-                shadow-lg
+                shadow-sm
                 transition-opacity
                 group-hover:visible
                 group-hover:opacity-100

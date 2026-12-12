@@ -1,8 +1,13 @@
 import {
   Group,
   Panel,
-  Separator
+  Separator,
+  usePanelRef,
 } from "react-resizable-panels";
+import {
+  useEffect,
+  useState,
+} from "react";
 
 import type {
 
@@ -24,6 +29,14 @@ type SplitViewProps = {
 
   ) => void;
 
+  isPortfolioCollapsed:
+  boolean;
+
+  onPortfolioCollapsedChanged:
+  (
+    isCollapsed: boolean
+  ) => void;
+
 };
 
 export function SplitView({
@@ -31,7 +44,87 @@ export function SplitView({
   secondary,
   panelLayout,
   onPanelLayoutChanged,
+  isPortfolioCollapsed,
+  onPortfolioCollapsedChanged,
 }: SplitViewProps) {
+  const portfolioPanelRef =
+    usePanelRef();
+
+  const [
+    isCollapsed,
+    setIsCollapsed,
+  ] = useState(
+    isPortfolioCollapsed
+  );
+
+  useEffect(() => {
+    setIsCollapsed(
+      isPortfolioCollapsed
+    );
+
+    if (
+      isPortfolioCollapsed
+    ) {
+      portfolioPanelRef.current?.collapse();
+    } else {
+      portfolioPanelRef.current?.expand();
+    }
+  }, [
+    isPortfolioCollapsed,
+    portfolioPanelRef,
+  ]);
+
+  function handleLayoutChanged(
+    layout:
+      WorkspacePanelLayout
+  ): void {
+    const collapsed =
+      layout.portfolio <= 0;
+
+    setIsCollapsed(
+      collapsed
+    );
+
+    onPortfolioCollapsedChanged(
+      collapsed
+    );
+
+    if (
+      !collapsed
+    ) {
+      onPanelLayoutChanged(
+        layout
+      );
+    }
+  }
+
+  function handleCollapseToggle():
+    void {
+    if (
+      portfolioPanelRef.current
+        ?.isCollapsed()
+    ) {
+      portfolioPanelRef.current.expand();
+      setIsCollapsed(
+        false
+      );
+
+      onPortfolioCollapsedChanged(
+        false
+      );
+
+      return;
+    }
+
+    portfolioPanelRef.current?.collapse();
+    setIsCollapsed(
+      true
+    );
+
+    onPortfolioCollapsedChanged(
+      true
+    );
+  }
 
   return (
 
@@ -44,7 +137,7 @@ export function SplitView({
         portfolio: panelLayout.portfolio,
       }}
       onLayoutChanged={(layout) =>
-        onPanelLayoutChanged({
+        handleLayoutChanged({
           simulator: layout.simulator,
           portfolio: layout.portfolio,
         })
@@ -60,11 +153,66 @@ export function SplitView({
         </div>
       </Panel>
 
-      <Separator className="w-2 cursor-col-resize bg-gray-300 hover:bg-blue-500" />
+      <Separator
+        className="
+          relative
+          w-2
+          cursor-col-resize
+          bg-gray-300
+          hover:bg-blue-500
+        "
+      >
+        <button
+          type="button"
+          aria-label={
+            isCollapsed
+              ? "Expand portfolio panel"
+              : "Collapse portfolio panel"
+          }
+          onClick={
+            handleCollapseToggle
+          }
+          onPointerDown={
+            event =>
+              event.stopPropagation()
+          }
+          className="
+            absolute
+            left-1/2
+            top-1/2
+            flex
+            h-8
+            w-6
+            -translate-x-1/2
+            -translate-y-1/2
+            items-center
+            justify-center
+            rounded
+            border
+            border-gray-300
+            bg-white
+            text-xs
+            text-gray-700
+            shadow-sm
+            hover:bg-blue-50
+          "
+        >
+          {
+            isCollapsed
+              ? "‹"
+              : "›"
+          }
+        </button>
+      </Separator>
 
       <Panel
         id="portfolio"
         minSize={20}
+        collapsible
+        collapsedSize={0}
+        panelRef={
+          portfolioPanelRef
+        }
       >
         <div className="flex h-full w-full min-h-0">
           {secondary}
