@@ -375,6 +375,17 @@ export function TradeSimulator() {
                       ...portfolio.symbols,
                     ],
 
+                symbolOrder:
+                  portfolio.symbolOrder &&
+                  !portfolio.symbolOrder.includes(
+                    symbol
+                  )
+                    ? [
+                        ...portfolio.symbolOrder,
+                        symbol,
+                      ]
+                    : portfolio.symbolOrder,
+
               }
 
               : portfolio
@@ -464,13 +475,43 @@ export function TradeSimulator() {
                   : portfolio
                     .selectedSymbol,
 
+              symbolOrder:
+                portfolio.symbolOrder?.filter(
+                  currentSymbol =>
+                    currentSymbol !==
+                    symbol
+                ),
+
             };
 
-          }
+          },
         ),
 
     }));
 
+  }
+
+  function handleSymbolsReordered(
+    symbols: string[]
+  ): void {
+    setWorkspace(current => ({
+
+      ...current,
+
+      portfolios:
+        current.portfolios.map(
+          portfolio =>
+            portfolio.id ===
+              current.portfolioId
+              ? {
+                  ...portfolio,
+                  symbolOrder:
+                    symbols,
+                }
+              : portfolio
+        ),
+
+    }));
   }
 
   async function handleTimeframeChanged(
@@ -585,6 +626,9 @@ export function TradeSimulator() {
           }
           onDelete={
             handleSymbolDeleted
+          }
+          onReorder={
+            handleSymbolsReordered
           }
           isLineMode={
             chartType ===

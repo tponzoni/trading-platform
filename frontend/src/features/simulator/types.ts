@@ -65,6 +65,8 @@ export const TIMEFRAMES = [
 
     "1Y",
 
+    "2Y",
+
     "5Y",
 
     "MAX",

@@ -39,4 +39,9 @@ export const MARKET_CHART_EVENTS:
       title: "Khamenei Killed",
       category: "geopolitical",
     },
+    {
+      date: "2026-11-03",
+      title: "Democrats win 2026 elections",
+      category: "market",
+    },
   ];

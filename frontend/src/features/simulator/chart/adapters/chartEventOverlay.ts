@@ -147,48 +147,9 @@ export function createChartEventOverlay(
           lineHeight: "10px",
         });
 
-        const label =
-          document.createElement("div");
-
-        label.textContent =
-          event.title;
-
-        Object.assign(label.style, {
-          position: "absolute",
-          top: "3px",
-          left:
-            coordinate >
-            chartContainer.clientWidth - 260
-              ? "auto"
-              : "8px",
-          right:
-            coordinate >
-            chartContainer.clientWidth - 260
-              ? "8px"
-              : "auto",
-          width: "max-content",
-          maxWidth: "220px",
-          padding: "3px 5px",
-          borderRadius: "3px",
-          background:
-            "rgba(249, 250, 251, 0.96)",
-          border:
-            "1px solid #e5e7eb",
-          color: "#374151",
-          fontSize: "10px",
-          lineHeight: "1.25",
-          whiteSpace:
-            "normal",
-          pointerEvents:
-            "none",
-          boxShadow:
-            "0 1px 4px rgba(0, 0, 0, 0.12)",
-        });
-
         eventContainer.append(
           line,
           marker,
-          label,
         );
         overlay.appendChild(eventContainer);
       },

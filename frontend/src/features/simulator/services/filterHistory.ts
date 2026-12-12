@@ -11,6 +11,7 @@ const DAYS: Record<Timeframe, number> = {
     "3M": 66,
     "6M": 132,
     "1Y": 252,
+    "2Y": 504,
     "5Y": 1260,
     MAX: Number.MAX_SAFE_INTEGER,
 };

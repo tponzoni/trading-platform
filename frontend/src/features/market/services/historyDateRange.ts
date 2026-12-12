@@ -50,6 +50,10 @@ export function getHistoryDateRange(
             from.setFullYear(from.getFullYear() - 1);
             break;
 
+        case "2Y":
+            from.setFullYear(from.getFullYear() - 2);
+            break;
+
         case "5Y":
             from.setFullYear(from.getFullYear() - 5);
             break;

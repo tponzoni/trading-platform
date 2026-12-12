@@ -14,6 +14,7 @@ import {
 
 const RANGE_CANDLE_COUNTS: Partial<Record<Timeframe, number>> = {
   "1Y": 252,
+  "2Y": 504,
   "5Y": 1260,
 };
 
@@ -86,7 +87,10 @@ export function getSymbolIndicators(
   const symbolsAtRangeHigh = new Set<string>();
   const volumeActivityBySymbol = new Map<string, VolumeActivity>();
   const hasRangeHighTimeframe =
-    timeframe === "1Y" || timeframe === "5Y" || timeframe === "MAX";
+    timeframe === "1Y" ||
+    timeframe === "2Y" ||
+    timeframe === "5Y" ||
+    timeframe === "MAX";
 
   for (const symbol of symbols) {
     const normalizedSymbol = symbol.trim().toUpperCase();

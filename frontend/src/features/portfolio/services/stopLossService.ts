@@ -4,6 +4,8 @@ export interface SavedStopLoss {
 
   updatedAt: string;
 
+  isManual: boolean;
+
 }
 
 type SymbolStopLossMap =
@@ -101,7 +103,8 @@ export function initializeStopLoss(
   return saveHigherStopLoss(
     portfolioId,
     symbol,
-    initialPrice
+    initialPrice,
+    false,
   );
 
 }
@@ -109,7 +112,8 @@ export function initializeStopLoss(
 export function saveHigherStopLoss(
   portfolioId: string,
   symbol: string,
-  price: number
+  price: number,
+  isManual = true,
 ): SavedStopLoss {
 
   if (
@@ -152,6 +156,8 @@ export function saveHigherStopLoss(
 
     updatedAt:
       new Date().toISOString(),
+
+    isManual,
 
   };
 

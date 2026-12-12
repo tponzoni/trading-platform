@@ -16,6 +16,12 @@ import {
 import type {
   CompanyProfile,
 } from "../../market/types";
+import {
+  getSavedStopLoss,
+} from "../../portfolio/services/stopLossService";
+import {
+  getCachedMarketData,
+} from "../../market/services/marketDataCache";
 
 type CompanyProfileState =
   | {
@@ -48,6 +54,10 @@ type PortfolioSymbolsProps = {
     symbol: string
   ) => void;
 
+  onReorder: (
+    symbols: string[]
+  ) => void;
+
   isLineMode:
   boolean;
 
@@ -60,6 +70,7 @@ export function PortfolioSymbols({
   onSelect,
   onCompareSelect,
   onDelete,
+  onReorder,
   isLineMode,
 }: PortfolioSymbolsProps) {
 
@@ -71,6 +82,14 @@ export function PortfolioSymbols({
     useRef(
       new Set<string>()
     );
+
+  const draggedSymbol =
+    useRef<string | undefined>(
+      undefined
+    );
+
+  const didDrag =
+    useRef(false);
 
   const [
     companyProfileStates,
@@ -156,8 +175,37 @@ export function PortfolioSymbols({
     return null;
   }
 
-  const symbols =
+  const symbolsByName =
+    new Map(
+      portfolio.symbols.map(
+        symbol => [
+          symbol.trim().toUpperCase(),
+          symbol,
+        ]
+      )
+    );
+
+  const orderedSymbols =
+    portfolio.symbolOrder
+      ?.map(symbol =>
+        symbolsByName.get(
+          symbol.trim().toUpperCase()
+        )
+      )
+      .filter(
+        (
+          symbol,
+        ): symbol is string =>
+          symbol !== undefined
+      ) ?? [];
+
+  const remainingSymbols =
     [...portfolio.symbols]
+      .filter(symbol =>
+        !orderedSymbols.includes(
+          symbol
+        )
+      )
       .sort((left, right) =>
         left.localeCompare(
           right,
@@ -167,6 +215,59 @@ export function PortfolioSymbols({
           },
         )
       );
+
+  const symbols =
+    portfolio.symbolOrder ===
+      undefined
+      ? remainingSymbols
+      : [
+          ...orderedSymbols,
+          ...remainingSymbols,
+        ];
+
+  function handleDrop(
+    event:
+      React.DragEvent<HTMLButtonElement>,
+    targetSymbol: string,
+  ): void {
+    event.preventDefault();
+
+    const sourceSymbol =
+      event.dataTransfer.getData(
+        "text/plain"
+      ) ||
+      draggedSymbol.current;
+
+    if (
+      !sourceSymbol ||
+      sourceSymbol ===
+      targetSymbol
+    ) {
+      return;
+    }
+
+    const reorderedSymbols =
+      symbols.filter(
+        symbol =>
+          symbol !==
+          sourceSymbol
+      );
+
+    const targetIndex =
+      reorderedSymbols.indexOf(
+        targetSymbol
+      );
+
+    reorderedSymbols.splice(
+      targetIndex,
+      0,
+      sourceSymbol,
+    );
+
+    onReorder(
+      reorderedSymbols
+    );
+  }
 
   return (
 
@@ -193,6 +294,24 @@ export function PortfolioSymbols({
             normalizedSymbol
           );
 
+        const savedStopLoss =
+          getSavedStopLoss(
+            portfolio.id,
+            normalizedSymbol
+          );
+
+        const currentPrice =
+          getCachedMarketData(
+            normalizedSymbol
+          )?.quote?.price;
+
+        const isBelowManualStop =
+          savedStopLoss?.isManual ===
+            true &&
+          currentPrice !== undefined &&
+          currentPrice <
+            savedStopLoss.price;
+
         const borderClassName =
           volumeActivity
             ? "border-purple-500 shadow-sm shadow-purple-100"
@@ -201,7 +320,13 @@ export function PortfolioSymbols({
               : "border-transparent";
 
         const selectionClassName =
-          isSelected
+          isBelowManualStop
+            ? `
+              bg-red-600
+              text-white
+              hover:bg-red-700
+            `
+            : isSelected
             ? `
               bg-blue-600
               text-white
@@ -213,6 +338,9 @@ export function PortfolioSymbols({
             `;
 
         const tooltip = [
+          isBelowManualStop
+            ? "Below manual stop loss — sell signal"
+            : "",
           isAtRangeHigh
             ? "Latest close or high is the highest in the selected range"
             : "",
@@ -250,6 +378,8 @@ export function PortfolioSymbols({
 
             type="button"
 
+            draggable
+
             aria-label={
               tooltip || symbol
             }
@@ -266,7 +396,49 @@ export function PortfolioSymbols({
               );
             }}
 
+            onDragStart={event => {
+              didDrag.current =
+                true;
+              draggedSymbol.current =
+                symbol;
+              event.dataTransfer.effectAllowed =
+                "move";
+              event.dataTransfer.setData(
+                "text/plain",
+                symbol,
+              );
+            }}
+
+            onDragOver={event => {
+              event.preventDefault();
+              event.dataTransfer.dropEffect =
+                "move";
+            }}
+
+            onDrop={event => {
+              handleDrop(
+                event,
+                symbol,
+              );
+            }}
+
+            onDragEnd={() => {
+              draggedSymbol.current =
+                undefined;
+
+              window.setTimeout(() => {
+                didDrag.current =
+                  false;
+              }, 0);
+            }}
+
             onClick={event => {
+              if (
+                didDrag.current
+              ) {
+                return;
+              }
+
               if (
                 event.ctrlKey &&
                 isLineMode
@@ -319,6 +491,8 @@ export function PortfolioSymbols({
               px-2
               py-1
               text-sm
+              cursor-move
+              select-none
               transition-colors
               ${selectionClassName}
               ${borderClassName}

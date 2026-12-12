@@ -168,7 +168,7 @@ export function createLightweightChart(
     lineStyle: LineStyle.Solid,
     axisLabelVisible: false,
     lineVisible: false,
-    title: "Stop",
+    title: "",
   });
 
   const lineStopPriceLine = lineSeries.createPriceLine({
@@ -178,7 +178,7 @@ export function createLightweightChart(
     lineStyle: LineStyle.Solid,
     axisLabelVisible: false,
     lineVisible: false,
-    title: "Stop",
+    title: "",
   });
 
   const eventOverlay: ChartEventOverlay =
@@ -248,7 +248,6 @@ export function createLightweightChart(
 
     lineSeries.applyOptions({
       title:
-        activeSymbol ??
         "",
     });
 

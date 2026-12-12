@@ -12,6 +12,7 @@ export interface Portfolio {
   currency: string;
   selectedSymbol: string;
   symbols: string[];
+  symbolOrder?: string[];
   deposits: Deposit[];
   tradeNotes: TradeNote[];
   riskPercent: number;
