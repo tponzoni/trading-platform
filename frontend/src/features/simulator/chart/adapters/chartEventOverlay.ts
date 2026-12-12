@@ -135,7 +135,7 @@ export function createChartEventOverlay(
 
         const marker = document.createElement("div");
 
-        marker.textContent = "●";
+        marker.textContent = "";
 
         Object.assign(marker.style, {
           position: "absolute",
@@ -147,9 +147,55 @@ export function createChartEventOverlay(
           lineHeight: "10px",
         });
 
+        const label =
+          document.createElement("div");
+
+        label.textContent =
+          event.title;
+
+        Object.assign(label.style, {
+          position: "absolute",
+          top: "3px",
+          left:
+            coordinate >
+            chartContainer.clientWidth - 90
+              ? "auto"
+              : "8px",
+          right:
+            coordinate >
+            chartContainer.clientWidth - 90
+              ? "8px"
+              : "auto",
+          width:
+            "90px",
+          maxWidth:
+            "90px",
+          padding:
+            "1px 3px",
+          borderRadius:
+            "3px",
+          background:
+            "rgba(249, 250, 251, 0.78)",
+          border:
+            "1px solid rgba(229, 231, 235, 0.7)",
+          color:
+            "#6b7280",
+          fontSize:
+            "7px",
+          lineHeight:
+            "1.2",
+          whiteSpace:
+            "normal",
+          overflowWrap:
+            "anywhere",
+          pointerEvents:
+            "none",
+        });
+
         eventContainer.append(
           line,
           marker,
+          label,
         );
         overlay.appendChild(eventContainer);
       },

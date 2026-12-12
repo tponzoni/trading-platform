@@ -15,12 +15,12 @@ export const MARKET_CHART_EVENTS:
   readonly MarketChartEvent[] = [
     {
       date: "2020-03-11",
-      title: "WHO declares COVID-19 a pandemic",
+      title: "COVID-19 pandemic",
       category: "market",
     },
     {
       date: "2022-02-24",
-      title: "Russia launches full-scale invasion of Ukraine",
+      title: "Russia invades Ukraine",
       category: "geopolitical",
     },
     {
@@ -41,7 +41,7 @@ export const MARKET_CHART_EVENTS:
     },
     {
       date: "2026-11-03",
-      title: "Democrats win 2026 elections",
+      title: "Democrats Elected",
       category: "market",
     },
   ];
