@@ -22,6 +22,9 @@ import {
 import {
   getCachedMarketData,
 } from "../../market/services/marketDataCache";
+import {
+  SMA_LINE_COLOR,
+} from "../chart/movingAverage";
 
 type CompanyProfileState =
   | {
@@ -41,6 +44,9 @@ type PortfolioSymbolsProps = {
 
   volumeActivityBySymbol:
   ReadonlyMap<string, VolumeActivity>;
+
+  smaBreakoutSymbols:
+  ReadonlySet<string>;
 
   onSelect: (
     symbol: string
@@ -67,6 +73,7 @@ export function PortfolioSymbols({
   portfolio,
   symbolsAtRangeHigh,
   volumeActivityBySymbol,
+  smaBreakoutSymbols,
   onSelect,
   onCompareSelect,
   onDelete,
@@ -319,8 +326,16 @@ export function PortfolioSymbols({
           currentPrice <
             savedStopLoss.price;
 
+        const isSmaBreakout =
+          smaBreakoutSymbols.has(
+            normalizedSymbol
+          );
+
         const borderClassName =
-          volumeActivity
+          isSmaBreakout &&
+          isSelected
+            ? "border-blue-600 shadow-sm shadow-blue-100"
+            : volumeActivity
             ? "border-purple-500 shadow-sm shadow-purple-100"
             : isAtRangeHigh
               ? "border-emerald-300 shadow-sm shadow-emerald-100"
@@ -332,6 +347,11 @@ export function PortfolioSymbols({
               bg-red-600
               text-white
               hover:bg-red-700
+            `
+            : isSmaBreakout
+            ? `
+              text-gray-900
+              hover:brightness-95
             `
             : isSelected
             ? `
@@ -345,6 +365,9 @@ export function PortfolioSymbols({
             `;
 
         const tooltip = [
+          isSmaBreakout
+            ? "Price above selected SMA for 3 sessions"
+            : "",
           isBelowManualStop
             ? "Below manual stop loss — sell signal"
             : "",
@@ -515,6 +538,14 @@ export function PortfolioSymbols({
               ${selectionClassName}
               ${borderClassName}
             `}
+            style={
+              isSmaBreakout
+                ? {
+                    backgroundColor:
+                      SMA_LINE_COLOR,
+                  }
+                : undefined
+            }
           >
 
             {symbol}

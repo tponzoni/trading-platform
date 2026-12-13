@@ -1,4 +1,7 @@
 import type { Timeframe } from "../../../features/simulator/types";
+import type {
+    MovingAveragePeriod,
+} from "../../../features/simulator/chart/movingAverage";
 
 export interface WorkspacePanelLayout {
     simulator: number;
@@ -14,6 +17,10 @@ export interface UserPreferences {
         isPortfolioCollapsed: boolean;
     }
     chartType: ChartType;
+    movingAverages: {
+        smaPeriod?: MovingAveragePeriod;
+        emaPeriod?: MovingAveragePeriod;
+    };
 }
 
 export const EMPTY_USER_PREFERENCES: UserPreferences = {
@@ -25,5 +32,6 @@ export const EMPTY_USER_PREFERENCES: UserPreferences = {
     },
     isPortfolioCollapsed: false,
   },
-  chartType: "candles"
+  chartType: "candles",
+  movingAverages: {},
 };

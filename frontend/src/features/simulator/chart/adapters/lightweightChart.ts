@@ -11,6 +11,12 @@ import {
 
 import type { HistoricalPrice } from "../../../market/types";
 import type { MarketChartEvent } from "../data/marketEvents";
+import {
+  calculateMovingAverage,
+  EMA_LINE_COLOR,
+  SMA_LINE_COLOR,
+  type MovingAverageConfig,
+} from "../movingAverage";
 
 import {
   createChartEventOverlay,
@@ -37,6 +43,11 @@ export interface LightweightChartAdapter {
 
   setEvents(events: readonly MarketChartEvent[]): void;
 
+  setMovingAverages(
+    movingAverages:
+    readonly MovingAverageConfig[],
+  ): void;
+
   setChartType(chartType: ChartType): void;
   setStopPrice(
     options: StopLossOptions
@@ -58,6 +69,35 @@ export interface ComparisonHistory {
 export function createLightweightChart(
   container: HTMLDivElement,
 ): LightweightChartAdapter {
+  let ohlcRange =
+    {
+      min:
+        0,
+      max:
+        0,
+    };
+
+  function getOhlcAutoscaleInfo():
+    {
+      priceRange:
+      {
+        minValue:
+        number;
+        maxValue:
+        number;
+      };
+    } {
+    return {
+      priceRange:
+        {
+          minValue:
+            ohlcRange.min,
+          maxValue:
+            ohlcRange.max,
+        },
+    };
+  }
+
   const chart: IChartApi = createChart(container, {
     // autoSize: true,
 
@@ -67,6 +107,8 @@ export function createLightweightChart(
       },
 
       textColor: "#374151",
+      attributionLogo:
+        false,
     },
 
     grid: {
@@ -113,6 +155,8 @@ export function createLightweightChart(
       wickUpColor: "#16a34a",
       wickDownColor: "#dc2626",
       visible: true,
+      autoscaleInfoProvider:
+        getOhlcAutoscaleInfo,
     });
 
   const lineSeries: ISeriesApi<"Line"> = chart.addSeries(
@@ -125,6 +169,8 @@ export function createLightweightChart(
       crosshairMarkerVisible: true,
       crosshairMarkerRadius: 4,
       visible: false,
+      autoscaleInfoProvider:
+        getOhlcAutoscaleInfo,
     },
   );
 
@@ -133,6 +179,20 @@ export function createLightweightChart(
       string,
       ISeriesApi<"Line">
     >();
+
+  const movingAverageSeries =
+    new Map<
+      string,
+      ISeriesApi<"Line">
+    >();
+
+  let activeMovingAverages:
+    readonly MovingAverageConfig[] =
+    [];
+
+  let activeHistory:
+    readonly HistoricalPrice[] =
+    [];
 
   const comparisonColors = [
     "#9333ea",
@@ -226,6 +286,45 @@ export function createLightweightChart(
     history: HistoricalPrice[],
     symbol?: string,
   ): void {
+    ohlcRange =
+      history.reduce(
+        (range, candle) => ({
+          min:
+            Math.min(
+              range.min,
+              candle.low,
+            ),
+          max:
+            Math.max(
+              range.max,
+              candle.high,
+            ),
+        }),
+        {
+          min:
+            Number.POSITIVE_INFINITY,
+          max:
+            Number.NEGATIVE_INFINITY,
+        },
+      );
+
+    if (
+      !Number.isFinite(
+        ohlcRange.min
+      )
+    ) {
+      ohlcRange =
+        {
+          min:
+            0,
+          max:
+            0,
+        };
+    }
+
+    activeHistory =
+      history;
+
     activeSymbol =
       symbol
         ?.trim()
@@ -269,6 +368,104 @@ export function createLightweightChart(
 
     eventOverlay.setHistory(history);
     stopLossOverlay.update();
+    updateMovingAverages();
+  }
+
+  function updateMovingAverages():
+    void {
+    const activeKeys =
+      new Set(
+        activeMovingAverages.map(
+          average =>
+            `${average.type}-${average.period}`
+        )
+      );
+
+    movingAverageSeries.forEach(
+      (series, key) => {
+        if (
+          activeKeys.has(
+            key
+          )
+        ) {
+          return;
+        }
+
+        chart.removeSeries(
+          series
+        );
+        movingAverageSeries.delete(
+          key
+        );
+      }
+    );
+
+    activeMovingAverages.forEach(
+      average => {
+        const key =
+          `${average.type}-${average.period}`;
+
+        let series =
+          movingAverageSeries.get(
+            key
+          );
+
+        if (!series) {
+          series =
+            chart.addSeries(
+              LineSeries,
+              {
+                color:
+                  average.type ===
+                    "sma"
+                    ? SMA_LINE_COLOR
+                    : EMA_LINE_COLOR,
+                lineWidth:
+                  2,
+                priceLineVisible:
+                  false,
+                lastValueVisible:
+                  false,
+                crosshairMarkerVisible:
+                  false,
+                title:
+                  "",
+                visible:
+                  true,
+              },
+            );
+
+          movingAverageSeries.set(
+            key,
+            series,
+          );
+        }
+
+        series.setData(
+          calculateMovingAverage(
+            activeHistory,
+            average,
+          ).map(
+            candle => ({
+              time:
+                candle.time as Time,
+              value:
+                candle.close,
+            })
+          )
+        );
+      }
+    );
+  }
+
+  function setMovingAverages(
+    movingAverages:
+      readonly MovingAverageConfig[],
+  ): void {
+    activeMovingAverages =
+      movingAverages;
+
+    updateMovingAverages();
   }
 
   function setComparisonHistories(
@@ -303,6 +500,7 @@ export function createLightweightChart(
         chart.removeSeries(
           series
         );
+
         comparisonSeries.delete(
           symbol
         );
@@ -409,6 +607,14 @@ export function createLightweightChart(
           visible:
             chartType ===
             "line",
+        })
+    );
+
+    movingAverageSeries.forEach(
+      series =>
+        series.applyOptions({
+          visible:
+            true,
         })
     );
 
@@ -525,6 +731,7 @@ export function createLightweightChart(
     setHistory,
     setComparisonHistories,
     setEvents,
+    setMovingAverages,
     setChartType,
     setStopPrice,
     resize,

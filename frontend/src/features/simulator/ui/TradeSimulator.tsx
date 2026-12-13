@@ -26,6 +26,10 @@ import {
 } from "../chart/TimeframeSelector";
 
 import {
+  MovingAverageSelector,
+} from "../chart/MovingAverageSelector";
+
+import {
   PortfolioSymbols,
 } from "./PortfolioSymbols";
 
@@ -36,6 +40,9 @@ import {
 import {
   getCompanyProfile,
 } from "../../market/services/companyProfileRepository";
+import {
+  getSmaBreakoutSymbols,
+} from "../services/smaBreakout";
 
 import {
   getSymbolIndicators,
@@ -62,6 +69,11 @@ import type {
 import type {
   ChartType,
 } from "../../../shared/services/storage/userPreferences";
+import type {
+  MovingAverageConfig,
+  MovingAveragePeriod,
+  MovingAverageType,
+} from "../chart/movingAverage";
 
 import {
   getSavedStopLoss,
@@ -140,6 +152,110 @@ export function TradeSimulator({
         .chartType ??
       "candles"
   );
+
+  const [
+    movingAverages,
+    setMovingAverages,
+  ] = useState<
+    MovingAverageConfig[]
+  >(() => {
+    const preferences =
+      loadUserPreferences();
+
+    const averages:
+      MovingAverageConfig[] =
+      [];
+
+    if (
+      preferences
+        .movingAverages
+        .smaPeriod
+    ) {
+      averages.push({
+        type:
+          "sma",
+        period:
+          preferences
+            .movingAverages
+            .smaPeriod,
+      });
+    }
+
+    if (
+      preferences
+        .movingAverages
+        .emaPeriod
+    ) {
+      averages.push({
+        type:
+          "ema",
+        period:
+          preferences
+            .movingAverages
+            .emaPeriod,
+      });
+    }
+
+    return averages;
+  });
+
+  const [
+    smaBreakoutSymbols,
+    setSmaBreakoutSymbols,
+  ] = useState<
+    Set<string>
+  >(
+    new Set()
+  );
+
+  const selectedSmaPeriod =
+    movingAverages.find(
+      average =>
+        average.type ===
+        "sma"
+    )?.period;
+
+  useEffect(() => {
+    let cancelled =
+      false;
+
+    if (
+      !selectedSmaPeriod ||
+      !portfolio?.symbols.length
+    ) {
+      setSmaBreakoutSymbols(
+        new Set()
+      );
+
+      return;
+    }
+
+    setSmaBreakoutSymbols(
+      new Set()
+    );
+
+    void getSmaBreakoutSymbols(
+      portfolio.symbols,
+      selectedSmaPeriod,
+    ).then(symbols => {
+      if (
+        !cancelled
+      ) {
+        setSmaBreakoutSymbols(
+          symbols
+        );
+      }
+    });
+
+    return () => {
+      cancelled =
+        true;
+    };
+  }, [
+    portfolio?.id,
+    portfolio?.symbols,
+    selectedSmaPeriod,
+  ]);
 
   const symbolIndicators =
     useMemo(
@@ -566,6 +682,49 @@ export function TradeSimulator({
     });
   }
 
+  function handleMovingAverageChanged(
+    type:
+      MovingAverageType,
+    period:
+      MovingAveragePeriod | undefined,
+  ): void {
+    const nextMovingAverages =
+      movingAverages.filter(
+        average =>
+          average.type !==
+          type
+      );
+
+    if (period) {
+      nextMovingAverages.push({
+        type,
+        period,
+      });
+    }
+
+    setMovingAverages(
+      nextMovingAverages
+    );
+
+    updateUserPreferences({
+      movingAverages:
+        {
+          smaPeriod:
+            nextMovingAverages.find(
+              average =>
+                average.type ===
+                "sma"
+            )?.period,
+          emaPeriod:
+            nextMovingAverages.find(
+              average =>
+                average.type ===
+                "ema"
+            )?.period,
+        },
+    });
+  }
+
   return (
 
     <Panel title="">
@@ -637,6 +796,9 @@ export function TradeSimulator({
           volumeActivityBySymbol={
             symbolIndicators.volumeActivityBySymbol
           }
+          smaBreakoutSymbols={
+            smaBreakoutSymbols
+          }
           onSelect={
             handleLookup
           }
@@ -671,18 +833,28 @@ export function TradeSimulator({
             }
           />
 
-          <div
-            className="
-              inline-flex
-              rounded
-              border
-              border-gray-200
-              bg-gray-50
-              p-0.5
-            "
-            role="group"
-            aria-label="Chart type"
-          >
+          <div className="flex items-center gap-1">
+            <MovingAverageSelector
+              movingAverages={
+                movingAverages
+              }
+              onChange={
+                handleMovingAverageChanged
+              }
+            />
+
+            <div
+              className="
+                inline-flex
+                rounded
+                border
+                border-gray-200
+                bg-gray-50
+                p-0.5
+              "
+              role="group"
+              aria-label="Chart type"
+            >
             <button
               type="button"
               aria-pressed={
@@ -724,6 +896,7 @@ export function TradeSimulator({
             >
               Line
             </button>
+            </div>
           </div>
         </div>
 
@@ -746,6 +919,9 @@ export function TradeSimulator({
               }
               chartType={
                 chartType
+              }
+              movingAverages={
+                movingAverages
               }
               stopPrice={
                 stopPrice

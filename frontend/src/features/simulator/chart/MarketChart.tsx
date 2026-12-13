@@ -12,6 +12,9 @@ import { MARKET_CHART_EVENTS } from "./data/marketEvents";
 import type {
   ChartType,
 } from "../../../shared/services/storage/userPreferences";
+import type {
+  MovingAverageConfig,
+} from "./movingAverage";
 
 type MarketChartProps = {
 
@@ -29,6 +32,9 @@ type MarketChartProps = {
 
   chartType:
   ChartType;
+
+  movingAverages:
+  readonly MovingAverageConfig[];
 
   stopPrice:
   number | undefined;
@@ -53,6 +59,8 @@ export function MarketChart({
   comparisonMarketData,
 
   chartType,
+
+  movingAverages,
 
   stopPrice,
 
@@ -219,6 +227,14 @@ export function MarketChart({
   useEffect(() => {
     chartRef.current?.setEvents(chartEvents);
   }, [chartEvents]);
+
+  useEffect(() => {
+    chartRef.current?.setMovingAverages(
+      movingAverages
+    );
+  }, [
+    movingAverages,
+  ]);
 
   useEffect(() => {
 

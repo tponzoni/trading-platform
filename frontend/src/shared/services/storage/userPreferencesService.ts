@@ -45,6 +45,15 @@ export function loadUserPreferences(): UserPreferences {
 
     },
 
+    movingAverages: {
+
+      ...EMPTY_USER_PREFERENCES
+        .movingAverages,
+
+      ...stored.movingAverages,
+
+    },
+
   };
 
 } catch {
