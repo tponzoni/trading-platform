@@ -194,9 +194,11 @@ export function MarketChart({
     chartRef.current?.setHistory(
       marketData.history,
       selectedSymbol,
+      marketData.quote?.price,
     );
   }, [
     marketData.history,
+    marketData.quote?.price,
     selectedSymbol,
   ]);
 

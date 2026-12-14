@@ -400,6 +400,25 @@ export function PortfolioSymbols({
                 : "Company unavailable"
               : "Company";
 
+        const statusTooltip =
+          [
+            isSelected
+              ? "Selected symbol"
+              : "",
+            isSmaBreakout
+              ? "Above selected SMA for 3 sessions"
+              : "",
+            isBelowManualStop
+              ? "Below manual stop loss — sell signal"
+              : "",
+            isAtRangeHigh
+              ? "Range high"
+              : "",
+            volumeActivity
+              ? "Elevated volume"
+              : "",
+          ].filter(Boolean).join(" · ");
+
         return (
 
           <button
@@ -558,10 +577,9 @@ export function PortfolioSymbols({
                 absolute
                 left-0
                 top-full
-                z-20
+                z-[999]
                 mt-2
                 max-w-64
-                whitespace-nowrap
                 rounded
                 border
                 border-gray-300
@@ -579,7 +597,15 @@ export function PortfolioSymbols({
                 group-focus-visible:opacity-100
               "
             >
-              {profileTooltip}
+              <span className="block whitespace-nowrap">
+                {profileTooltip}
+              </span>
+
+              {statusTooltip && (
+                <span className="block whitespace-normal text-gray-600">
+                  {statusTooltip}
+                </span>
+              )}
             </span>
 
           </button>

@@ -43,6 +43,51 @@ export function CurrentPrice({
       Number.NEGATIVE_INFINITY,
     );
 
+  const rangePeakCandle =
+    history.reduce<
+      HistoricalPrice | undefined
+    >(
+      (peak, candle) =>
+        peak === undefined ||
+        candle.high >
+          peak.high
+          ? candle
+          : peak,
+      undefined,
+    );
+
+  const latestCandle =
+    history.at(-1);
+
+  function getCalendarDayDistance(
+    fromDate:
+      string,
+    toDate:
+      string,
+  ): number {
+    const from =
+      new Date(
+        `${fromDate}T00:00:00Z`
+      ).getTime();
+
+    const to =
+      new Date(
+        `${toDate}T00:00:00Z`
+      ).getTime();
+
+    return Math.max(
+      0,
+      Math.round(
+        (to -
+          from) /
+          (1000 *
+            60 *
+            60 *
+            24)
+      ),
+    );
+  }
+
   const drawdown =
     Number.isFinite(
       rangePeakHigh
@@ -97,17 +142,41 @@ export function CurrentPrice({
       )}
 
       {drawdown !== undefined && (
-        <div
-          className="
-            text-2xl
-            font-semibold
-            text-red-600
-          "
-          title={
-            "Drawdown from the selected range's highest OHLC high"
-          }
-        >
-          DD {drawdown.toFixed(2)}%
+        <div className="flex items-center gap-2">
+          <div
+            className="
+              text-2xl
+              font-semibold
+              text-red-600
+            "
+            title={
+              "Drawdown from the selected range's highest OHLC high"
+            }
+          >
+            DD {drawdown.toFixed(2)}%
+          </div>
+
+          <div
+            className="
+              text-sm
+              text-gray-500
+            "
+            title={
+              "Selected range peak date to latest current date"
+            }
+          >
+            {rangePeakCandle &&
+            latestCandle
+              ? [
+                  `Peak ${rangePeakCandle.time}`,
+                  `Current ${latestCandle.time}`,
+                  `${getCalendarDayDistance(
+                    rangePeakCandle.time,
+                    latestCandle.time,
+                  )}d`,
+                ].join(" → ")
+              : "Peak / current dates unavailable"}
+          </div>
         </div>
       )}
 

@@ -22,6 +22,10 @@ import {
   createChartEventOverlay,
   type ChartEventOverlay,
 } from "./chartEventOverlay";
+import {
+  createDrawdownOverlay,
+  type DrawdownOverlay,
+} from "./drawdownOverlay";
 import type { ChartType } from "../../../../shared/services/storage/userPreferences";
 
 import {
@@ -34,6 +38,7 @@ export interface LightweightChartAdapter {
   setHistory(
     history: HistoricalPrice[],
     symbol?: string,
+    currentPrice?: number,
   ): void;
 
   setComparisonHistories(
@@ -246,6 +251,18 @@ export function createLightweightChart(
   const eventOverlay: ChartEventOverlay =
     createChartEventOverlay(chart, container);
 
+  const drawdownOverlay:
+    DrawdownOverlay =
+    createDrawdownOverlay(
+      chart,
+      container,
+      () =>
+        activeChartType ===
+          "candles"
+          ? candleSeries
+          : lineSeries,
+    );
+
   let activeChartType:
     ChartType = "candles";
 
@@ -285,6 +302,7 @@ export function createLightweightChart(
   function setHistory(
     history: HistoricalPrice[],
     symbol?: string,
+    currentPrice?: number,
   ): void {
     ohlcRange =
       history.reduce(
@@ -367,6 +385,10 @@ export function createLightweightChart(
     chart.timeScale().fitContent();
 
     eventOverlay.setHistory(history);
+    drawdownOverlay.setHistory(
+      history,
+      currentPrice,
+    );
     stopLossOverlay.update();
     updateMovingAverages();
   }
@@ -618,6 +640,8 @@ export function createLightweightChart(
         })
     );
 
+    drawdownOverlay.update();
+
     stopLossOverlay.update();
 
   }
@@ -688,6 +712,7 @@ export function createLightweightChart(
     );
 
     eventOverlay.update();
+    drawdownOverlay.update();
 
     stopLossOverlay.update();
 
@@ -707,6 +732,7 @@ export function createLightweightChart(
       .fitContent();
 
     eventOverlay.update();
+    drawdownOverlay.update();
 
     stopLossOverlay.update();
   }
@@ -722,6 +748,7 @@ export function createLightweightChart(
     stopLossOverlay.destroy();
 
     eventOverlay.destroy();
+    drawdownOverlay.destroy();
 
     chart.remove();
 
