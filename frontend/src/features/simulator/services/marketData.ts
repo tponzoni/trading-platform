@@ -60,8 +60,6 @@ export async function getMarketData(
                     ),
                     request.timeframe,
                 ),
-            lastOfficialHistoryDate:
-                marketRecord.history.at(-1)?.time,
             quoteRefreshFailed:
                 marketRecord.quoteRefreshFailed,
         };

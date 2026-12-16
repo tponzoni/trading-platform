@@ -8,8 +8,6 @@ export interface MarketData {
 
     history: HistoricalPrice[];
 
-    lastOfficialHistoryDate?: string;
-
     quoteRefreshFailed?: boolean;
 
 }

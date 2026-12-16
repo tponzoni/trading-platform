@@ -1,16 +1,24 @@
 import type {
   HistoricalPrice,
   StockQuote,
+  Timeframe,
 } from "../types";
 
 type CurrentPriceProps = {
   quote: StockQuote | undefined;
   history: readonly HistoricalPrice[];
+  timeframe: Timeframe;
 };
+
+function formatChange(value: number): string {
+  const percentage = `${Math.abs(value).toFixed(2)}%`;
+  return value < 0 ? `(${percentage})` : percentage;
+}
 
 export function CurrentPrice({
   quote,
   history,
+  timeframe,
 }: CurrentPriceProps) {
   if (!quote) {
     return (
@@ -147,8 +155,7 @@ export function CurrentPrice({
           }`}
           title="Change from previous trading close"
         >
-          1D {dailyChange > 0 ? "+" : ""}
-          {dailyChange.toFixed(2)}%
+          1D {formatChange(dailyChange)}
         </div>
       )}
 
@@ -160,10 +167,8 @@ export function CurrentPrice({
             ${changeColor}
           `}
         >
-          {percentageChange > 0
-            ? "+"
-            : ""}
-          {percentageChange.toFixed(2)}%
+          {timeframe}{" "}
+          {formatChange(percentageChange)}
         </div>
       )}
 
@@ -179,7 +184,7 @@ export function CurrentPrice({
               "Drawdown from the selected range's highest OHLC high"
             }
           >
-            DD {drawdown.toFixed(2)}%
+            DD {formatChange(drawdown)}
           </div>
 
           <div
@@ -188,14 +193,13 @@ export function CurrentPrice({
               text-gray-500
             "
             title={
-              "Selected range peak date to latest current date"
+              "Peak date and calendar days through the latest chart session"
             }
           >
             {rangePeakCandle &&
             latestCandle
               ? [
                   `Peak ${rangePeakCandle.time}`,
-                  `Current ${latestCandle.time}`,
                   `${getCalendarDayDistance(
                     rangePeakCandle.time,
                     latestCandle.time,

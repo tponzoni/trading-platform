@@ -815,6 +815,9 @@ export function TradeSimulator({
                 state.marketData
                   .history
               }
+              timeframe={
+                state.timeframe
+              }
             />
 
           )}
