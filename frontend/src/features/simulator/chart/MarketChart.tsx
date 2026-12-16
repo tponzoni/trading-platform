@@ -9,6 +9,8 @@ import {
 
 import { MARKET_CHART_EVENTS } from "./data/marketEvents";
 
+import { getQuoteTradingDate } from "../services/provisionalCandle";
+
 import type {
   ChartType,
 } from "../../../shared/services/storage/userPreferences";
@@ -69,6 +71,17 @@ export function MarketChart({
   onStopPriceSave,
 
 }: MarketChartProps) {
+  const latestCandle = marketData.history.at(-1);
+  const quoteDate = marketData.quote
+    ? getQuoteTradingDate(marketData.quote)
+    : undefined;
+  const quoteTime = quoteDate && marketData.quote?.timestamp
+    ? new Intl.DateTimeFormat("en-US", {
+        timeZone: "America/New_York",
+        dateStyle: "medium",
+        timeStyle: "short",
+      }).format(new Date(marketData.quote.timestamp * 1000))
+    : undefined;
   const containerRef = useRef<HTMLDivElement | null>(null);
 
   const chartRef = useRef<LightweightChartAdapter | undefined>(
@@ -265,6 +278,15 @@ export function MarketChart({
 
   return (
     <div className="flex h-full min-h-0 flex-col">
+      {latestCandle && marketData.quote && (
+        <div className="text-xs text-amber-700">
+          {marketData.quoteRefreshFailed && "Quote refresh failed; using cached quote. "}
+          {quoteTime ? `Quote as of ${quoteTime} ET. ` : "Quote date unavailable for chart. "}
+          {latestCandle.isProvisional
+            ? `Provisional ${latestCandle.time} candle; volume unavailable. Official history through ${marketData.lastOfficialHistoryDate}.`
+            : `Official history through ${marketData.lastOfficialHistoryDate}.`}
+        </div>
+      )}
       <div
         ref={containerRef}
         className="

@@ -1,5 +1,7 @@
 import type {
   IChartApi,
+  IPanePrimitive,
+  IPrimitivePaneView,
   ISeriesApi,
   Time,
 } from "lightweight-charts";
@@ -14,220 +16,99 @@ type PriceSeries =
 
 export interface DrawdownOverlay {
   setHistory(
-    history:
-      readonly HistoricalPrice[],
-    currentPrice:
-      number | undefined,
+    history: readonly HistoricalPrice[],
+    currentPrice: number | undefined,
   ): void;
-
   update(): void;
-
   destroy(): void;
 }
 
 export function createDrawdownOverlay(
   chart: IChartApi,
-  container: HTMLDivElement,
-  getActiveSeries:
-    () => PriceSeries,
+  getActiveSeries: () => PriceSeries,
 ): DrawdownOverlay {
-  const svg =
-    document.createElementNS(
-      "http://www.w3.org/2000/svg",
-      "svg",
-    );
+  let peak: HistoricalPrice | undefined;
+  let latest: HistoricalPrice | undefined;
+  let currentPrice: number | undefined;
+  let requestUpdate: (() => void) | undefined;
 
-  Object.assign(
-    svg.style,
-    {
-      position:
-        "absolute",
-      inset:
-        "0",
-      width:
-        "100%",
-      height:
-        "100%",
-      overflow:
-        "hidden",
-      pointerEvents:
-        "none",
-      zIndex:
-        "4",
+  const views: IPrimitivePaneView[] = [{
+    zOrder: () => "top",
+    renderer: () => ({
+      draw(target) {
+        if (
+          !peak ||
+          !latest ||
+          currentPrice === undefined ||
+          !Number.isFinite(currentPrice) ||
+          currentPrice >= peak.high
+        ) {
+          return;
+        }
+
+        const timeScale = chart.timeScale();
+        const series = getActiveSeries();
+        const x1 = timeScale.timeToCoordinate(peak.time as Time);
+        const x2 = timeScale.timeToCoordinate(latest.time as Time);
+        const y1 = series.priceToCoordinate(peak.high);
+        const y2 = series.priceToCoordinate(currentPrice);
+
+        if (x1 === null || x2 === null || y1 === null || y2 === null) {
+          return;
+        }
+
+        target.useMediaCoordinateSpace(({ context }) => {
+          context.save();
+          context.strokeStyle = "#dc2626";
+          context.lineWidth = 2;
+          context.setLineDash([5, 4]);
+          context.globalAlpha = 0.9;
+          context.beginPath();
+          context.moveTo(x1, y1);
+          context.lineTo(x2, y2);
+          context.stroke();
+          context.restore();
+        });
+      },
+    }),
+  }];
+
+  const primitive: IPanePrimitive<Time> = {
+    attached(parameters) {
+      requestUpdate = parameters.requestUpdate;
     },
-  );
+    detached() {
+      requestUpdate = undefined;
+    },
+    paneViews: () => views,
+  };
 
-  container.appendChild(
-    svg
-  );
+  const pane = chart.panes()[0];
+  pane.attachPrimitive(primitive);
 
-  let history:
-    readonly HistoricalPrice[] =
-    [];
-
-  let currentPrice:
-    number | undefined;
-
-  function createSvgElement(
-    name:
-      string,
-  ): SVGElement {
-    return document.createElementNS(
-      "http://www.w3.org/2000/svg",
-      name,
-    );
-  }
-
-  function update():
-    void {
-    svg.replaceChildren();
-
-    svg.setAttribute(
-      "viewBox",
-      `0 0 ${container.clientWidth} ${container.clientHeight}`,
-    );
-
-    if (
-      history.length === 0 ||
-      currentPrice === undefined ||
-      !Number.isFinite(
-        currentPrice
-      )
-    ) {
-      return;
-    }
-
-    const peak =
-      history.reduce(
-        (highest, candle) =>
-          candle.high >
-            highest.high
-            ? candle
-            : highest,
-        history[0],
-      );
-
-    const latest =
-      history[
-        history.length - 1
-      ];
-
-    if (
-      currentPrice >=
-      peak.high
-    ) {
-      return;
-    }
-
-    const peakTime =
-      chart
-        .timeScale()
-        .timeToCoordinate(
-          peak.time as Time
-        );
-
-    const latestTime =
-      chart
-        .timeScale()
-        .timeToCoordinate(
-          latest.time as Time
-        );
-
-    const peakPrice =
-      getActiveSeries()
-        .priceToCoordinate(
-          peak.high
-        );
-
-    const currentPriceCoordinate =
-      getActiveSeries()
-        .priceToCoordinate(
-          currentPrice
-        );
-
-    if (
-      peakTime === null ||
-      latestTime === null ||
-      peakPrice === null ||
-      currentPriceCoordinate === null
-    ) {
-      return;
-    }
-
-    const line =
-      createSvgElement(
-        "line"
-      );
-
-    line.setAttribute(
-      "x1",
-      peakTime.toString(),
-    );
-    line.setAttribute(
-      "y1",
-      peakPrice.toString(),
-    );
-    line.setAttribute(
-      "x2",
-      latestTime.toString(),
-    );
-    line.setAttribute(
-      "y2",
-      currentPriceCoordinate.toString(),
-    );
-    line.setAttribute(
-      "stroke",
-      "#dc2626",
-    );
-    line.setAttribute(
-      "stroke-width",
-      "2",
-    );
-    line.setAttribute(
-      "stroke-dasharray",
-      "5 4",
-    );
-    line.setAttribute(
-      "opacity",
-      "0.9",
-    );
-
-    svg.appendChild(
-      line
-    );
+  function update(): void {
+    requestUpdate?.();
   }
 
   function setHistory(
-    nextHistory:
-      readonly HistoricalPrice[],
-    nextCurrentPrice:
-      number | undefined,
+    history: readonly HistoricalPrice[],
+    price: number | undefined,
   ): void {
-    history =
-      nextHistory;
-
-    currentPrice =
-      nextCurrentPrice;
-
+    peak = history.reduce<HistoricalPrice | undefined>(
+      (highest, candle) =>
+        !highest || candle.high > highest.high
+          ? candle
+          : highest,
+      undefined,
+    );
+    latest = history.at(-1);
+    currentPrice = price;
     update();
   }
 
-  function destroy():
-    void {
-    chart
-      .timeScale()
-      .unsubscribeVisibleLogicalRangeChange(
-        update
-      );
-
-    svg.remove();
+  function destroy(): void {
+    pane.detachPrimitive(primitive);
   }
-
-  chart
-    .timeScale()
-    .subscribeVisibleLogicalRangeChange(
-      update
-    );
 
   return {
     setHistory,

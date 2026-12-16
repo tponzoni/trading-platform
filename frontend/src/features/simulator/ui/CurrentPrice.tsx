@@ -22,6 +22,16 @@ export function CurrentPrice({
   const firstClose =
     history[0]?.close;
 
+  const previousClose =
+    quote.previousClose;
+
+  const dailyChange =
+    previousClose != null &&
+    Number.isFinite(previousClose) &&
+    previousClose > 0
+      ? (quote.price / previousClose - 1) * 100
+      : undefined;
+
   const percentageChange =
     firstClose &&
     firstClose > 0
@@ -125,6 +135,22 @@ export function CurrentPrice({
       <div className="text-2xl">
         ${quote.price.toFixed(2)}
       </div>
+
+      {dailyChange !== undefined && (
+        <div
+          className={`text-2xl font-semibold ${
+            dailyChange > 0
+              ? "text-green-600"
+              : dailyChange < 0
+                ? "text-red-600"
+                : "text-gray-500"
+          }`}
+          title="Change from previous trading close"
+        >
+          1D {dailyChange > 0 ? "+" : ""}
+          {dailyChange.toFixed(2)}%
+        </div>
+      )}
 
       {percentageChange !== undefined && (
         <div

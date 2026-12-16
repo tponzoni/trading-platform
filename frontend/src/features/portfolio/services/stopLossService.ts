@@ -350,6 +350,34 @@ export function getSavedStopLoss(
 
 }
 
+export function removeSavedStopLoss(
+  portfolioId: string,
+  symbol: string,
+): void {
+  const normalizedSymbol =
+    normalizeSymbol(symbol);
+  const stopLosses =
+    loadStopLosses();
+  const portfolioStops =
+    stopLosses[portfolioId];
+
+  if (portfolioStops) {
+    delete portfolioStops[normalizedSymbol];
+
+    if (Object.keys(portfolioStops).length === 0) {
+      delete stopLosses[portfolioId];
+    }
+
+    saveStopLosses(stopLosses);
+  }
+
+  markManualStopLoss(
+    portfolioId,
+    normalizedSymbol,
+    false,
+  );
+}
+
 export function initializeStopLoss(
   portfolioId: string,
   symbol: string,

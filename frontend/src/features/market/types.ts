@@ -1,6 +1,11 @@
 export interface StockQuote {
     symbol?: string;
     price: number;
+    previousClose?: number | null;
+    timestamp?: number;
+    open?: number;
+    high?: number;
+    low?: number;
 }
 
 export interface CompanyProfile {
@@ -17,6 +22,7 @@ export interface HistoricalPrice {
     low: number;
     close: number;
     volume: number;
+    isProvisional?: boolean;
 }
 
 export type CachedHistoricalPrice = [
@@ -38,6 +44,7 @@ export interface CachedMarketData {
 export interface MarketRecord {
     quote?: StockQuote;
     history: HistoricalPrice[];
+    quoteRefreshFailed?: boolean;
 }
 
 export type MarketSeed = Record<

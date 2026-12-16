@@ -78,6 +78,7 @@ import type {
 import {
   getSavedStopLoss,
   initializeStopLoss,
+  removeSavedStopLoss,
   saveHigherStopLoss,
 } from "../../portfolio/services/stopLossService";
 
@@ -319,6 +320,8 @@ export function TradeSimulator({
     if (
       !portfolio?.id ||
       !selectedSymbol ||
+      state.marketData.quote?.symbol?.trim().toUpperCase() !==
+        selectedSymbol ||
       calculatedStopPrice ===
       undefined
     ) {
@@ -361,6 +364,7 @@ export function TradeSimulator({
   }, [
     portfolio?.id,
     selectedSymbol,
+    state.marketData.quote?.symbol,
     calculatedStopPrice,
   ]);
 
@@ -559,9 +563,36 @@ export function TradeSimulator({
     symbol: string
   ): void {
 
+    if (!portfolio) {
+      return;
+    }
+
+    removeSavedStopLoss(
+      portfolio.id,
+      symbol,
+    );
+
+    const wasSelected =
+      portfolio.selectedSymbol === symbol;
+    const nextSymbol =
+      wasSelected
+        ? portfolio.symbols.find(
+            currentSymbol => currentSymbol !== symbol
+          )
+        : undefined;
+
+    if (wasSelected) {
+      setSavedStopPrice(undefined);
+    }
+
     setWorkspace(current => ({
 
       ...current,
+
+      quote:
+        wasSelected
+          ? undefined
+          : current.quote,
 
       portfolios:
         current.portfolios.map(
@@ -611,6 +642,20 @@ export function TradeSimulator({
         ),
 
     }));
+
+    if (wasSelected) {
+      if (nextSymbol) {
+        void handleLookup(nextSymbol);
+      } else {
+        setState(current => ({
+          ...current,
+          searchText: "",
+          marketData: EMPTY_MARKET_DATA,
+          comparisonMarketData: [],
+          error: null,
+        }));
+      }
+    }
 
   }
 

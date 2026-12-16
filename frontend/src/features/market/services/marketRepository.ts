@@ -37,7 +37,10 @@ import {
 
 const pendingRequests = new Map<
     string,
-    Promise<MarketRecord | undefined>
+    {
+        request: Promise<MarketRecord | undefined>;
+        refreshQuote: boolean;
+    }
 >();
 
 function isFresh(
@@ -80,6 +83,7 @@ function getLastHistoryDate(
 
 async function loadMarketRecord(
     symbol: string,
+    refreshQuote: boolean,
 ): Promise<MarketRecord | undefined> {
 
     //
@@ -178,7 +182,9 @@ async function loadMarketRecord(
     // analysis fast during planning sessions.
     //
     const quoteIsFresh =
+        !refreshQuote &&
         cached?.quote !== undefined &&
+        cached.quote.previousClose !== undefined &&
         isFresh(
             cached.quoteCachedAt,
             QUOTE_CACHE_TTL,
@@ -291,12 +297,16 @@ async function loadMarketRecord(
         history:
             completeHistory,
 
+        quoteRefreshFailed:
+            refreshQuote && !quoteResult,
+
     };
 
 }
 
 export async function getMarketRecord(
     symbol: string,
+    refreshQuote = false,
 ): Promise<MarketRecord | undefined> {
 
     const normalizedSymbol =
@@ -318,12 +328,17 @@ export async function getMarketRecord(
         );
 
     if (pendingRequest) {
-        return pendingRequest;
+        if (refreshQuote && !pendingRequest.refreshQuote) {
+            await pendingRequest.request;
+            return getMarketRecord(normalizedSymbol, true);
+        }
+        return pendingRequest.request;
     }
 
     const request =
         loadMarketRecord(
-            normalizedSymbol
+            normalizedSymbol,
+            refreshQuote,
         )
             .finally(() => {
 
@@ -335,7 +350,7 @@ export async function getMarketRecord(
 
     pendingRequests.set(
         normalizedSymbol,
-        request,
+        { request, refreshQuote },
     );
 
     return request;

@@ -255,7 +255,6 @@ export function createLightweightChart(
     DrawdownOverlay =
     createDrawdownOverlay(
       chart,
-      container,
       () =>
         activeChartType ===
           "candles"
@@ -371,7 +370,7 @@ export function createLightweightChart(
     });
 
     volumeSeries.setData(
-      history.map(candle => ({
+      history.filter(candle => !candle.isProvisional).map(candle => ({
         time: candle.time as Time,
         value: candle.volume,
 

@@ -78,6 +78,18 @@ export async function fetchFinnhubQuote(
                     // symbol:
                     //     normalizedSymbol,
                     price: data.c,
+                    previousClose:
+                        Number.isFinite(data.pc) &&
+                        data.pc > 0
+                            ? data.pc
+                            : null,
+                    timestamp:
+                        Number.isFinite(data.t) && data.t > 0
+                            ? data.t
+                            : undefined,
+                    open: data.o,
+                    high: data.h,
+                    low: data.l,
                 };
             }
         } catch (error) {

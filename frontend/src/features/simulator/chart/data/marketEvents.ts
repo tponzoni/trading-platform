@@ -15,6 +15,13 @@ export interface MarketChartEvent {
 export const MARKET_CHART_EVENTS:
   readonly MarketChartEvent[] = [
     {
+      date: "2017-01-20",
+      title: "Trump begins first term",
+      category: "market",
+      sourceUrl:
+        "https://www.usa.gov/inauguration",
+    },
+    {
       date: "2020-03-11",
       title: "COVID-19 pandemic",
       category: "market",
@@ -27,11 +34,25 @@ export const MARKET_CHART_EVENTS:
         "https://www.federalreserve.gov/newsevents/pressreleases/monetary20200323a.htm",
     },
     {
+      date: "2020-11-03",
+      title: "Election Day (Biden)",
+      category: "market",
+      sourceUrl:
+        "https://www.archives.gov/electoral-college/2020",
+    },
+    {
       date: "2020-11-09",
       title: "Pfizer vaccine efficacy above 90%",
       category: "market",
       sourceUrl:
         "https://www.pfizer.com/news/press-release/press-release-detail/pfizer-and-biontech-announce-vaccine-candidate-against",
+    },
+    {
+      date: "2021-01-20",
+      title: "Biden begins term",
+      category: "market",
+      sourceUrl:
+        "https://www.usa.gov/inauguration",
     },
     {
       date: "2022-02-24",
@@ -92,6 +113,20 @@ export const MARKET_CHART_EVENTS:
       category: "economic",
       sourceUrl:
         "https://www.federalreserve.gov/newsevents/pressreleases/monetary20240918a.htm",
+    },
+    {
+      date: "2024-11-05",
+      title: "Election Day (Trump)",
+      category: "market",
+      sourceUrl:
+        "https://www.archives.gov/electoral-college/key-dates",
+    },
+    {
+      date: "2025-01-20",
+      title: "Trump begins second term",
+      category: "market",
+      sourceUrl:
+        "https://www.archives.gov/electoral-college/key-dates",
     },
     {
       date: "2025-04-02",

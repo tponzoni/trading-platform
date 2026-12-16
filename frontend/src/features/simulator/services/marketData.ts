@@ -11,6 +11,10 @@ import {
     filterHistory,
 } from "./filterHistory";
 
+import {
+    appendProvisionalCandle,
+} from "./provisionalCandle";
+
 export async function getMarketData(
     request: MarketDataRequest,
 ): Promise<MarketData | null> {
@@ -26,7 +30,8 @@ export async function getMarketData(
     try {
         const marketRecord =
             await getMarketRecord(
-                symbol
+                symbol,
+                true,
             );
 
         if (!marketRecord?.quote) {
@@ -49,9 +54,16 @@ export async function getMarketData(
                     : undefined,
             history:
                 filterHistory(
-                    marketRecord.history,
+                    appendProvisionalCandle(
+                        marketRecord.history,
+                        { ...marketRecord.quote, symbol },
+                    ),
                     request.timeframe,
                 ),
+            lastOfficialHistoryDate:
+                marketRecord.history.at(-1)?.time,
+            quoteRefreshFailed:
+                marketRecord.quoteRefreshFailed,
         };
     } catch (error) {
         console.error(

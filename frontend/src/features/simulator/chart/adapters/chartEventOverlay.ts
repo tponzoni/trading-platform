@@ -181,7 +181,7 @@ export function createChartEventOverlay(
           color:
             "#6b7280",
           fontSize:
-            "7px",
+            "10px",
           lineHeight:
             "1.2",
           whiteSpace:

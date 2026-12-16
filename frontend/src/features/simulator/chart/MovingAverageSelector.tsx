@@ -122,9 +122,9 @@ export function MovingAverageSelector({
         "sma"
       )}
 
-      {renderSelect(
+      {/* {renderSelect(
         "ema"
-      )}
+      )} */}
     </div>
   );
 }
