@@ -136,13 +136,85 @@ export const MARKET_CHART_EVENTS:
         "https://www.whitehouse.gov/fact-sheets/2025/04/fact-sheet-president-donald-j-trump-declares-national-emergency-to-increase-our-competitive-edge-protect-our-sovereignty-and-strengthen-our-national-and-economic-security/",
     },
     {
+      date: "2026-01-22",
+      title: "GE Q4 2025 earnings",
+      category: "company",
+      symbols: ["GE"],
+      sourceUrl:
+        "https://www.geaerospace.com/news/press-releases/ge-aerospace-announces-fourth-quarter-2025-results",
+    },
+    {
       date: "2026-02-28",
       title: "Khamenei Killed",
       category: "geopolitical",
     },
     {
+      date: "2026-04-21",
+      title: "GE Q1 earnings",
+      category: "company",
+      symbols: ["GE"],
+      sourceUrl:
+        "https://www.geaerospace.com/news/press-releases/ge-aerospace-announces-first-quarter-2026-results",
+    },
+    {
+      date: "2026-07-16",
+      title: "GE Q2 earnings",
+      category: "company",
+      symbols: ["GE"],
+      sourceUrl:
+        "https://www.geaerospace.com/news/press-releases/ge-aerospace-announces-second-quarter-2026-results",
+    },
+    {
+      date: "2026-09-08",
+      title: "GE agrees to acquire CPP",
+      category: "company",
+      symbols: ["GE"],
+      sourceUrl:
+        "https://www.geaerospace.com/news/press-releases/ge-aerospace-acquire-consolidated-precision-products-cpp-expanding-mission-critical",
+    },
+    {
+      date: "2026-10-20",
+      title: "GE Q3 earnings",
+      category: "company",
+      symbols: ["GE"],
+      sourceUrl:
+        "https://www.geaerospace.com/news/press-releases/ge-aerospace-announces-third-quarter-2026-results",
+    },
+    {
       date: "2026-11-03",
       title: "Democrats Elected",
       category: "market",
+    },
+    {
+      date: "2026-11-12",
+      title: "Nvidia CEO resigns",
+      category: "company",
+      symbols: ["NVDA"],
+      sourceUrl:
+        "https://www.channelnewsasia.com/world/nvidia-ceo-jensen-huang-resigns-6546526",
+    },
+    {
+      date: "2026-11-23",
+      title: "Nvidia CEO returns",
+      category: "company",
+      symbols: ["NVDA"],
+      sourceUrl:
+        "https://www.channelnewsasia.com/world/nvidia-jensen-huang-ceo-reinstated-6575201",
+    },
+    {
+      date: "2026-12-03",
+      title: "Nvidia CEO testifies",
+      category: "company",
+      symbols: ["NVDA"],
+      sourceUrl:
+        "https://uk.news.yahoo.com/takeaways-nvidia-ceo-jensen-huangs-185306579.html",
+    },
+    {
+      date: "2026-12-15",
+      title: "Nvidia China chip halt reported",
+      category: "company",
+      symbols: ["NVDA"],
+      sourceUrl:
+        "https://www.cnbc.com/2026/12/15/nvidia-halts-china-shipments-of-ai-chips-that-comply-with-us-export-rules-sources-say.html",
     },
   ];

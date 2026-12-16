@@ -43,6 +43,9 @@ const pendingRequests = new Map<
     }
 >();
 
+type QuoteRefreshResult = "fetched" | "cached" | "failed";
+const pendingQuoteRefreshes = new Map<string, Promise<QuoteRefreshResult>>();
+
 function isFresh(
     cachedAt: string | undefined,
     ttlMilliseconds: number,
@@ -65,12 +68,20 @@ function isFresh(
         return false;
     }
 
-    return (
-        Date.now() -
-        cachedTimestamp <
-        ttlMilliseconds
-    );
+    const age = Date.now() - cachedTimestamp;
+    return age >= 0 && age < ttlMilliseconds;
 
+}
+
+function hasFreshQuote(cached: CachedMarketData | undefined): boolean {
+    return cached?.quote !== undefined &&
+        Number.isFinite(cached.quote.price) &&
+        cached.quote.price > 0 &&
+        isFresh(cached.quoteCachedAt, QUOTE_CACHE_TTL);
+}
+
+export function hasFreshCachedQuote(symbol: string): boolean {
+    return hasFreshQuote(getCachedMarketData(symbol));
 }
 
 function getLastHistoryDate(
@@ -183,15 +194,10 @@ async function loadMarketRecord(
     //
     const quoteIsFresh =
         !refreshQuote &&
-        cached?.quote !== undefined &&
-        cached.quote.previousClose !== undefined &&
-        isFresh(
-            cached.quoteCachedAt,
-            QUOTE_CACHE_TTL,
-        );
+        hasFreshQuote(cached);
 
     const quotePromise =
-        quoteIsFresh
+        quoteIsFresh && cached?.quote
             ? Promise.resolve(
                 cached.quote
             )
@@ -298,7 +304,7 @@ async function loadMarketRecord(
             completeHistory,
 
         quoteRefreshFailed:
-            refreshQuote && !quoteResult,
+            !quoteIsFresh && !quoteResult,
 
     };
 
@@ -316,6 +322,12 @@ export async function getMarketRecord(
 
     if (!normalizedSymbol) {
         return undefined;
+    }
+
+    const pendingQuoteRefresh =
+        pendingQuoteRefreshes.get(normalizedSymbol);
+    if (pendingQuoteRefresh && await pendingQuoteRefresh === "fetched") {
+        refreshQuote = false;
     }
 
     //
@@ -355,4 +367,53 @@ export async function getMarketRecord(
 
     return request;
 
+}
+
+export async function refreshCachedQuote(
+    symbol: string,
+): Promise<boolean> {
+    const normalizedSymbol = symbol.trim().toUpperCase();
+    if (!normalizedSymbol) {
+        return false;
+    }
+
+    const pending = pendingQuoteRefreshes.get(normalizedSymbol);
+    if (pending) {
+        return (await pending) !== "failed";
+    }
+
+    const request = (async () => {
+        const pendingRecord = pendingRequests.get(normalizedSymbol);
+        if (pendingRecord) {
+            const record = await pendingRecord.request;
+            if (pendingRecord.refreshQuote) {
+                return record?.quote && !record.quoteRefreshFailed
+                    ? "fetched"
+                    : "failed";
+            }
+        }
+
+        if (hasFreshCachedQuote(normalizedSymbol)) {
+            return "cached";
+        }
+
+        const quote = await fetchFinnhubQuote(normalizedSymbol);
+        if (!quote) {
+            return "failed";
+        }
+
+        const cached = getCachedMarketData(normalizedSymbol);
+        saveMarketData(normalizedSymbol, {
+            ...cached,
+            quote,
+            history: cached?.history ?? [],
+            quoteCachedAt: new Date().toISOString(),
+        });
+        return "fetched";
+    })().finally(() => {
+        pendingQuoteRefreshes.delete(normalizedSymbol);
+    });
+
+    pendingQuoteRefreshes.set(normalizedSymbol, request);
+    return (await request) !== "failed";
 }

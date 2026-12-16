@@ -13,7 +13,7 @@ const MILLISECONDS_PER_HOUR =
 // primarily for market research, portfolio
 // analysis and trade planning.
 //
-// A five-hour quote cache keeps the interface
+// A one-hour quote cache keeps the interface
 // responsive while preventing unnecessary
 // Finnhub requests.
 //
@@ -21,7 +21,7 @@ const MILLISECONDS_PER_HOUR =
 // realtime and delayed-market modes are added.
 //
 export const QUOTE_CACHE_TTL =
-    MILLISECONDS_PER_HOUR * 5;
+    MILLISECONDS_PER_HOUR;
 
 export const HISTORY_CACHE_TTL =
     MILLISECONDS_PER_HOUR * 12;

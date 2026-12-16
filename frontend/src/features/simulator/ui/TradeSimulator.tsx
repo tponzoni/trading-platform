@@ -2,6 +2,7 @@ import {
   useCallback,
   useEffect,
   useMemo,
+  useRef,
   useState,
 } from "react";
 
@@ -47,6 +48,22 @@ import {
 import {
   getSymbolIndicators,
 } from "../../market/services/getSymbolIndicators";
+
+import {
+  hasFreshCachedQuote,
+} from "../../market/services/marketRepository";
+
+import {
+  getCachedMarketData,
+} from "../../market/services/marketDataCache";
+
+import {
+  getLatestClosedTradingDate,
+} from "../../market/services/historyDates";
+
+import {
+  refreshPortfolioQuotesInBackground,
+} from "../services/backgroundQuoteRefresh";
 
 import {
   getStopLossPrice,
@@ -108,6 +125,11 @@ export function TradeSimulator({
         workspace.portfolioId
     );
 
+  const portfolioRef = useRef(portfolio);
+  useEffect(() => {
+    portfolioRef.current = portfolio;
+  }, [portfolio]);
+
   const [
     state,
     setState,
@@ -143,6 +165,8 @@ export function TradeSimulator({
   ] = useState<number | undefined>(
     undefined
   );
+
+  const [, setQuoteCacheRevision] = useState(0);
 
   const [
     chartType,
@@ -314,6 +338,28 @@ export function TradeSimulator({
   }, [
     workspace.portfolioId,
   ]);
+
+  useEffect(() => {
+    const activePortfolio = portfolioRef.current;
+    const activeSymbol = activePortfolio?.selectedSymbol?.trim().toUpperCase();
+    const symbols = [...new Set(
+      (activePortfolio?.symbols ?? [])
+        .map(symbol => symbol.trim().toUpperCase())
+        .filter(symbol => symbol && symbol !== activeSymbol),
+    )];
+    return refreshPortfolioQuotesInBackground(
+      symbols,
+      symbol => {
+        const current = portfolioRef.current;
+        return current !== undefined &&
+          current.id === activePortfolio?.id &&
+          current.selectedSymbol?.trim().toUpperCase() !== symbol &&
+          current.symbols.some(item => item.trim().toUpperCase() === symbol) &&
+          !hasFreshCachedQuote(symbol);
+      },
+      () => setQuoteCacheRevision(revision => revision + 1),
+    );
+  }, [workspace.portfolioId]);
 
   useEffect(() => {
 
@@ -557,6 +603,38 @@ export function TradeSimulator({
       };
     });
 
+  }
+
+  function handleSymbolSelected(symbol: string): void {
+    const normalizedSymbol = symbol.trim().toUpperCase();
+    const quote = state.marketData.quote;
+    const cachedQuote = getCachedMarketData(normalizedSymbol)?.quote;
+    const latestOfficialCandle = state.marketData.history.findLast(
+      candle => !candle.isProvisional,
+    );
+
+    if (
+      !state.isLoading &&
+      !state.error &&
+      !state.marketData.quoteRefreshFailed &&
+      state.comparisonMarketData.length === 0 &&
+      normalizedSymbol === selectedSymbol &&
+      state.searchText.trim().toUpperCase() === normalizedSymbol &&
+      quote?.symbol?.trim().toUpperCase() === normalizedSymbol &&
+      hasFreshCachedQuote(normalizedSymbol) &&
+      cachedQuote?.price === quote.price &&
+      cachedQuote?.previousClose === quote.previousClose &&
+      cachedQuote?.timestamp === quote.timestamp &&
+      cachedQuote?.open === quote.open &&
+      cachedQuote?.high === quote.high &&
+      cachedQuote?.low === quote.low &&
+      latestOfficialCandle !== undefined &&
+      latestOfficialCandle.time >= getLatestClosedTradingDate()
+    ) {
+      return;
+    }
+
+    void handleLookup(symbol);
   }
 
   function handleSymbolDeleted(
@@ -848,7 +926,7 @@ export function TradeSimulator({
             smaBreakoutSymbols
           }
           onSelect={
-            handleLookup
+            handleSymbolSelected
           }
           onCompareSelect={
             symbol => {

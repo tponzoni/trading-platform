@@ -18,6 +18,8 @@ export interface MarketDataRequest {
 
     timeframe: Timeframe;
 
+    refreshQuote?: boolean;
+
 }
 
 export interface TradeSimulatorState {

@@ -31,7 +31,7 @@ export async function getMarketData(
         const marketRecord =
             await getMarketRecord(
                 symbol,
-                true,
+                request.refreshQuote ?? false,
             );
 
         if (!marketRecord?.quote) {
