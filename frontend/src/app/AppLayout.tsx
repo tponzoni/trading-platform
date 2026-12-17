@@ -10,6 +10,7 @@
 import { Header } from "./Header/Header";
 import { Workspace } from "./Workspace/Workspace";
 import { StatusBar } from "./StatusBar/StatusBar";
+import { LearningVideos } from "../features/decision-support/ui/LearningVideos";
 
 export function AppLayout() {
   return (
@@ -18,6 +19,8 @@ export function AppLayout() {
       <Header />
 
       <Workspace />
+
+      <LearningVideos />
 
       <StatusBar />
 

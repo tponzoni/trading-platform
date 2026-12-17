@@ -13,6 +13,7 @@ import { getQuoteTradingDate } from "../services/provisionalCandle";
 
 import type {
   ChartType,
+  DisplayOptions,
 } from "../../../shared/services/storage/userPreferences";
 import type {
   MovingAverageConfig,
@@ -34,6 +35,8 @@ type MarketChartProps = {
 
   chartType:
   ChartType;
+
+  displayOptions: DisplayOptions;
 
   movingAverages:
   readonly MovingAverageConfig[];
@@ -61,6 +64,8 @@ export function MarketChart({
   comparisonMarketData,
 
   chartType,
+
+  displayOptions,
 
   movingAverages,
 
@@ -95,10 +100,10 @@ export function MarketChart({
         }
 
         if (!event.symbols || event.symbols.length === 0) {
-          return true;
+          return displayOptions.marketEvents;
         }
 
-        if (!selectedSymbol) {
+        if (!displayOptions.stockEvents || !selectedSymbol) {
           return false;
         }
 
@@ -110,6 +115,8 @@ export function MarketChart({
     [
       selectedSymbol,
       marketData.history,
+      displayOptions.marketEvents,
+      displayOptions.stockEvents,
     ],
   );
 
@@ -237,10 +244,13 @@ export function MarketChart({
 
   useEffect(() => {
     chartRef.current?.setMovingAverages(
-      movingAverages
+      displayOptions.sma
+        ? movingAverages
+        : movingAverages.filter(average => average.type !== "sma"),
     );
   }, [
     movingAverages,
+    displayOptions.sma,
   ]);
 
   useEffect(() => {
@@ -248,10 +258,10 @@ export function MarketChart({
     chartRef.current?.setStopPrice({
 
       price:
-        stopPrice,
+        displayOptions.stopLoss ? stopPrice : undefined,
 
       minimumPrice:
-        minimumStopPrice,
+        displayOptions.stopLoss ? minimumStopPrice : undefined,
 
       onSaveRequested:
         onStopPriceSave,
@@ -262,7 +272,14 @@ export function MarketChart({
     stopPrice,
     minimumStopPrice,
     onStopPriceSave,
+    displayOptions.stopLoss,
   ]);
+
+  useEffect(() => {
+    chartRef.current?.setDrawdownVisible(displayOptions.drawdown);
+    chartRef.current?.setVolumeVisible(displayOptions.volume);
+    chartRef.current?.setDateAxisVisible(displayOptions.dateAxis);
+  }, [displayOptions.drawdown, displayOptions.volume, displayOptions.dateAxis]);
 
   useEffect(() => {
     chartRef.current?.setChartType(chartType);

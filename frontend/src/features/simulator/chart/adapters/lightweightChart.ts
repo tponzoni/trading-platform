@@ -54,6 +54,9 @@ export interface LightweightChartAdapter {
   ): void;
 
   setChartType(chartType: ChartType): void;
+  setDrawdownVisible(visible: boolean): void;
+  setVolumeVisible(visible: boolean): void;
+  setDateAxisVisible(visible: boolean): void;
   setStopPrice(
     options: StopLossOptions
   ): void;
@@ -759,6 +762,9 @@ export function createLightweightChart(
     setEvents,
     setMovingAverages,
     setChartType,
+    setDrawdownVisible: visible => drawdownOverlay.setVisible(visible),
+    setVolumeVisible: visible => volumeSeries.applyOptions({ visible }),
+    setDateAxisVisible: visible => chart.applyOptions({ timeScale: { visible } }),
     setStopPrice,
     resize,
     refresh,

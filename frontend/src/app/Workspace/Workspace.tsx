@@ -36,7 +36,7 @@ export function Workspace() {
 
     setPreferences(updatedPreferences);
 
-    updateUserPreferences(updatedPreferences);
+    updateUserPreferences({ layout: updatedPreferences.layout });
 
   }
 
@@ -63,7 +63,7 @@ export function Workspace() {
     );
 
     updateUserPreferences(
-      updatedPreferences
+      { layout: updatedPreferences.layout }
     );
   }
 

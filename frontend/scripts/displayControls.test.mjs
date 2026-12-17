@@ -1,0 +1,141 @@
+import assert from "node:assert/strict";
+import { readFile } from "node:fs/promises";
+import test from "node:test";
+import { runInNewContext } from "node:vm";
+import ts from "typescript";
+
+async function loadModule(path, dependencies = {}, globals = {}) {
+  const source = await readFile(new URL(path, import.meta.url), "utf8");
+  const code = ts.transpileModule(source, {
+    compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022 },
+  }).outputText;
+  const exports = {};
+  runInNewContext(code, {
+    exports,
+    require: name => {
+      if (!(name in dependencies)) throw new Error(`Unexpected dependency: ${name}`);
+      return dependencies[name];
+    },
+    ...globals,
+  });
+  return exports;
+}
+
+test("drawdown visibility hides and restores the line without losing its history", async () => {
+  const { createDrawdownOverlay } = await loadModule(
+    "../src/features/simulator/chart/adapters/drawdownOverlay.ts",
+  );
+  let primitive;
+  let updates = 0;
+  let strokes = 0;
+  const chart = {
+    panes: () => [{
+      attachPrimitive: value => {
+        primitive = value;
+        value.attached({ requestUpdate: () => updates++ });
+      },
+      detachPrimitive: () => {},
+    }],
+    timeScale: () => ({ timeToCoordinate: time => time === "2026-01-01" ? 10 : 20 }),
+  };
+  const overlay = createDrawdownOverlay(chart, () => ({ priceToCoordinate: value => value }));
+  const context = {
+    save() {}, restore() {}, setLineDash() {}, beginPath() {}, moveTo() {}, lineTo() {},
+    stroke() { strokes++; },
+  };
+  const draw = () => primitive.paneViews()[0].renderer().draw({
+    useMediaCoordinateSpace: callback => callback({ context }),
+  });
+  overlay.setHistory([
+    { time: "2026-01-01", high: 120 },
+    { time: "2026-01-02", high: 110 },
+  ], 100);
+  draw();
+  overlay.setVisible(false);
+  draw();
+  overlay.setHistory([
+    { time: "2026-01-01", high: 130 },
+    { time: "2026-01-02", high: 110 },
+  ], 90);
+  draw();
+  overlay.setVisible(true);
+  draw();
+  assert.equal(strokes, 2);
+  assert.equal(updates, 4);
+});
+
+test("existing and partial preferences receive defaults without losing saved choices", async () => {
+  const preferences = await loadModule("../src/shared/services/storage/userPreferences.ts");
+  let stored = JSON.stringify({ showSymbolButtons: false, displayOptions: { sma: false } });
+  const service = await loadModule(
+    "../src/shared/services/storage/userPreferencesService.ts",
+    { "./userPreferences": preferences },
+    { localStorage: {
+      getItem: () => stored,
+      setItem: (_key, value) => { stored = value; },
+    } },
+  );
+  const loaded = service.loadUserPreferences();
+  assert.equal(loaded.showSymbolButtons, false);
+  assert.equal(loaded.displayOptions.sma, false);
+  assert.equal(loaded.displayOptions.drawdown, true);
+  assert.equal(loaded.displayOptions.stockEvents, true);
+  service.updateUserPreferences({ chartType: "line" });
+  const saved = JSON.parse(stored);
+  assert.equal(saved.showSymbolButtons, false);
+  assert.equal(saved.displayOptions.sma, false);
+  assert.equal(saved.displayOptions.drawdown, true);
+});
+
+test("volume and date-axis controls update the existing chart", async () => {
+  const series = [];
+  const chartOptions = [];
+  let drawdownVisible;
+  const chart = {
+    addSeries: () => {
+      const item = {
+        applied: [],
+        applyOptions(options) { this.applied.push(options); },
+        createPriceLine: () => ({ applyOptions() {} }),
+        priceScale: () => ({ applyOptions() {} }),
+      };
+      series.push(item);
+      return item;
+    },
+    timeScale: () => ({ subscribeVisibleLogicalRangeChange() {} }),
+    applyOptions: options => chartOptions.push(options),
+  };
+  const emptyOverlay = { update() {}, destroy() {} };
+  const { createLightweightChart } = await loadModule(
+    "../src/features/simulator/chart/adapters/lightweightChart.ts",
+    {
+      "lightweight-charts": {
+        createChart: () => chart,
+        CandlestickSeries: {}, LineSeries: {}, HistogramSeries: {},
+        LineStyle: { Solid: 0 },
+      },
+      "../movingAverage": {},
+      "./chartEventOverlay": { createChartEventOverlay: () => emptyOverlay },
+      "./drawdownOverlay": {
+        createDrawdownOverlay: () => ({
+          ...emptyOverlay,
+          setVisible: value => { drawdownVisible = value; },
+        }),
+      },
+      "./stopLossOverlay": { createStopLossOverlay: () => emptyOverlay },
+    },
+  );
+  const adapter = createLightweightChart({});
+  adapter.setDrawdownVisible(false);
+  adapter.setVolumeVisible(false);
+  adapter.setDateAxisVisible(false);
+  assert.equal(drawdownVisible, false);
+  assert.equal(series[2].applied.at(-1).visible, false);
+  assert.equal(chartOptions.at(-1).timeScale.visible, false);
+  adapter.setDrawdownVisible(true);
+  adapter.setVolumeVisible(true);
+  adapter.setDateAxisVisible(true);
+  assert.equal(drawdownVisible, true);
+  assert.equal(series[2].applied.at(-1).visible, true);
+  assert.equal(chartOptions.at(-1).timeScale.visible, true);
+});

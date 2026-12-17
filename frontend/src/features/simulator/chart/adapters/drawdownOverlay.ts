@@ -19,6 +19,7 @@ export interface DrawdownOverlay {
     history: readonly HistoricalPrice[],
     currentPrice: number | undefined,
   ): void;
+  setVisible(visible: boolean): void;
   update(): void;
   destroy(): void;
 }
@@ -31,12 +32,14 @@ export function createDrawdownOverlay(
   let latest: HistoricalPrice | undefined;
   let currentPrice: number | undefined;
   let requestUpdate: (() => void) | undefined;
+  let visible = true;
 
   const views: IPrimitivePaneView[] = [{
     zOrder: () => "top",
     renderer: () => ({
       draw(target) {
         if (
+          !visible ||
           !peak ||
           !latest ||
           currentPrice === undefined ||
@@ -112,6 +115,10 @@ export function createDrawdownOverlay(
 
   return {
     setHistory,
+    setVisible(nextVisible) {
+      visible = nextVisible;
+      update();
+    },
     update,
     destroy,
   };

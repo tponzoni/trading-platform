@@ -8,6 +8,8 @@ type CurrentPriceProps = {
   quote: StockQuote | undefined;
   history: readonly HistoricalPrice[];
   timeframe: Timeframe;
+  showDrawdown: boolean;
+  showRangeChange: boolean;
 };
 
 function formatChange(value: number): string {
@@ -19,6 +21,8 @@ export function CurrentPrice({
   quote,
   history,
   timeframe,
+  showDrawdown,
+  showRangeChange,
 }: CurrentPriceProps) {
   if (!quote) {
     return (
@@ -159,7 +163,7 @@ export function CurrentPrice({
         </div>
       )}
 
-      {percentageChange !== undefined && (
+      {showRangeChange && percentageChange !== undefined && (
         <div
           className={`
             text-2xl
@@ -172,7 +176,7 @@ export function CurrentPrice({
         </div>
       )}
 
-      {drawdown !== undefined && (
+      {showDrawdown && drawdown !== undefined && (
         <div className="flex items-center gap-2">
           <div
             className="

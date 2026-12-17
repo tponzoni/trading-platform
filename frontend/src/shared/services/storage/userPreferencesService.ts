@@ -54,6 +54,11 @@ export function loadUserPreferences(): UserPreferences {
 
     },
 
+    displayOptions: {
+      ...EMPTY_USER_PREFERENCES.displayOptions,
+      ...stored.displayOptions,
+    },
+
   };
 
 } catch {

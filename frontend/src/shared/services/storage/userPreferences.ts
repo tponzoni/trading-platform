@@ -10,6 +10,19 @@ export interface WorkspacePanelLayout {
 
 export type ChartType = "candles" | "line";
 
+export interface DisplayOptions {
+    drawdown: boolean;
+    stockEvents: boolean;
+    marketEvents: boolean;
+    sma: boolean;
+    volume: boolean;
+    stopLoss: boolean;
+    rangeChange: boolean;
+    dateAxis: boolean;
+    chartType: boolean;
+    timeframes: boolean;
+}
+
 export interface UserPreferences {
     timeframe: Timeframe;
     layout: {
@@ -17,6 +30,9 @@ export interface UserPreferences {
         isPortfolioCollapsed: boolean;
     }
     chartType: ChartType;
+    activeVideoIndex: number;
+    showSymbolButtons: boolean;
+    displayOptions: DisplayOptions;
     movingAverages: {
         smaPeriod?: MovingAveragePeriod;
         emaPeriod?: MovingAveragePeriod;
@@ -33,5 +49,19 @@ export const EMPTY_USER_PREFERENCES: UserPreferences = {
     isPortfolioCollapsed: false,
   },
   chartType: "candles",
+  activeVideoIndex: 0,
+  showSymbolButtons: true,
+  displayOptions: {
+    drawdown: true,
+    stockEvents: true,
+    marketEvents: true,
+    sma: true,
+    volume: true,
+    stopLoss: true,
+    rangeChange: true,
+    dateAxis: true,
+    chartType: true,
+    timeframes: true,
+  },
   movingAverages: {},
 };

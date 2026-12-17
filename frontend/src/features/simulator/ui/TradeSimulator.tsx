@@ -85,6 +85,7 @@ import type {
 } from "../types";
 import type {
   ChartType,
+  DisplayOptions,
 } from "../../../shared/services/storage/userPreferences";
 import type {
   MovingAverageConfig,
@@ -103,6 +104,19 @@ const EMPTY_MARKET_DATA: MarketData = {
   quote: undefined,
   history: [],
 };
+
+const DISPLAY_CONTROLS: readonly { key: keyof DisplayOptions; label: string }[] = [
+  { key: "drawdown", label: "Drawdown and line" },
+  { key: "stockEvents", label: "Stock-specific events" },
+  { key: "marketEvents", label: "Market-wide events" },
+  { key: "sma", label: "SMA control and line" },
+  { key: "volume", label: "Daily volume" },
+  { key: "stopLoss", label: "Chart stop loss" },
+  { key: "rangeChange", label: "Range change" },
+  { key: "dateAxis", label: "Date axis" },
+  { key: "chartType", label: "Candle / line control" },
+  { key: "timeframes", label: "Range periods" },
+];
 
 type TradeSimulatorProps = {
   isPortfolioCollapsed:
@@ -167,6 +181,17 @@ export function TradeSimulator({
   );
 
   const [, setQuoteCacheRevision] = useState(0);
+
+  const [showSymbolButtons, setShowSymbolButtons] = useState(
+    () => loadUserPreferences().showSymbolButtons,
+  );
+  const [displayOptions, setDisplayOptions] = useState(
+    () => loadUserPreferences().displayOptions,
+  );
+  const [controlsPinned, setControlsPinned] = useState(false);
+  const [controlsHovered, setControlsHovered] = useState(false);
+  const [controlsFocused, setControlsFocused] = useState(false);
+  const controlsOpen = controlsPinned || controlsHovered || controlsFocused;
 
   const [
     chartType,
@@ -896,9 +921,69 @@ export function TradeSimulator({
               timeframe={
                 state.timeframe
               }
+              showDrawdown={displayOptions.drawdown}
+              showRangeChange={displayOptions.rangeChange}
             />
 
           )}
+
+          <div
+            className="relative order-first shrink-0"
+            onMouseEnter={() => setControlsHovered(true)}
+            onMouseLeave={() => setControlsHovered(false)}
+            onFocus={() => setControlsFocused(true)}
+            onBlur={event => {
+              if (!event.currentTarget.contains(event.relatedTarget)) {
+                setControlsFocused(false);
+              }
+            }}
+          >
+            <button
+              type="button"
+              aria-expanded={controlsOpen}
+              aria-controls="display-controls"
+              onClick={() => {
+                setControlsFocused(false);
+                setControlsPinned(pinned => !pinned);
+              }}
+              className="rounded border border-gray-300 bg-white px-2 py-1 text-xs text-gray-700 hover:bg-blue-50"
+            >
+              Display
+            </button>
+            {controlsOpen && (
+              <div
+                id="display-controls"
+                className="absolute left-0 z-40 max-h-[70vh] min-w-48 overflow-y-auto rounded border border-gray-300 bg-white p-2 text-xs shadow-lg"
+              >
+                <label className="flex cursor-pointer items-center gap-2 whitespace-nowrap">
+                  <input
+                    type="checkbox"
+                    checked={showSymbolButtons}
+                    onChange={event => {
+                      const visible = event.target.checked;
+                      setShowSymbolButtons(visible);
+                      updateUserPreferences({ showSymbolButtons: visible });
+                    }}
+                  />
+                  Stock symbols
+                </label>
+                {DISPLAY_CONTROLS.map(({ key, label }) => (
+                  <label key={key} className="mt-2 flex cursor-pointer items-center gap-2 whitespace-nowrap">
+                    <input
+                      type="checkbox"
+                      checked={displayOptions[key]}
+                      onChange={event => {
+                        const nextOptions = { ...displayOptions, [key]: event.target.checked };
+                        setDisplayOptions(nextOptions);
+                        updateUserPreferences({ displayOptions: nextOptions });
+                      }}
+                    />
+                    {label}
+                  </label>
+                ))}
+              </div>
+            )}
+          </div>
 
         </div>
 
@@ -912,7 +997,7 @@ export function TradeSimulator({
 
         )}
 
-        <PortfolioSymbols
+        {showSymbolButtons && <PortfolioSymbols
           portfolio={
             portfolio
           }
@@ -947,29 +1032,30 @@ export function TradeSimulator({
             chartType ===
             "line"
           }
-        />
+        />}
 
+        {(displayOptions.timeframes || displayOptions.sma || displayOptions.chartType) && (
         <div className="flex items-center justify-between gap-2">
-          <TimeframeSelector
+          {displayOptions.timeframes && <TimeframeSelector
             selected={
               state.timeframe
             }
             onSelect={
               handleTimeframeChanged
             }
-          />
+          />}
 
           <div className="flex items-center gap-1">
-            <MovingAverageSelector
+            {displayOptions.sma && <MovingAverageSelector
               movingAverages={
                 movingAverages
               }
               onChange={
                 handleMovingAverageChanged
               }
-            />
+            />}
 
-            <div
+            {displayOptions.chartType && <div
               className="
                 inline-flex
                 rounded
@@ -1022,9 +1108,10 @@ export function TradeSimulator({
             >
               Line
             </button>
-            </div>
+            </div>}
           </div>
         </div>
+        )}
 
         {!state.isLoading && (
 
@@ -1046,6 +1133,7 @@ export function TradeSimulator({
               chartType={
                 chartType
               }
+              displayOptions={displayOptions}
               movingAverages={
                 movingAverages
               }
