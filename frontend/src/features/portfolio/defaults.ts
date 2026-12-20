@@ -5,7 +5,7 @@ export const DEFAULT_PORTFOLIOS = [
 
         currency: "USD",
         riskPercent: 2,
-        stopLossPercent: 20,
+        stopLossPercent: 30,
         selectedSymbol: "AAPL",
         symbols: [
             "NVDA",

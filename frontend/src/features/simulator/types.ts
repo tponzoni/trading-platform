@@ -1,4 +1,5 @@
 import type { StockQuote, HistoricalPrice } from "../market/types";
+import type { TechnicalSignal } from "./services/technicalSignals";
 export type { StockQuote, HistoricalPrice };
 
 
@@ -7,6 +8,9 @@ export interface MarketData {
     quote: StockQuote | undefined;
 
     history: HistoricalPrice[];
+
+    previousCloseBeforeHistory?: number;
+    technicalSignals: TechnicalSignal[];
 
     quoteRefreshFailed?: boolean;
 

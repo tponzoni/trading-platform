@@ -17,6 +17,7 @@ export interface Portfolio {
   tradeNotes: TradeNote[];
   riskPercent: number;
   stopLossPercent: number;
+  positions?: Position[];
 }
 
 export interface Trade {

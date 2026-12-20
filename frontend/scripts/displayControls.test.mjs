@@ -89,14 +89,23 @@ test("existing and partial preferences receive defaults without losing saved cho
 
 test("volume and date-axis controls update the existing chart", async () => {
   const series = [];
+  const priceLines = [];
   const chartOptions = [];
   let drawdownVisible;
   const chart = {
+    markerPlugins: [],
     addSeries: () => {
       const item = {
         applied: [],
         applyOptions(options) { this.applied.push(options); },
-        createPriceLine: () => ({ applyOptions() {} }),
+        createPriceLine: () => {
+          const line = {
+            options: [],
+            applyOptions(options) { this.options.push(options); },
+          };
+          priceLines.push(line);
+          return line;
+        },
         priceScale: () => ({ applyOptions() {} }),
       };
       series.push(item);
@@ -111,6 +120,10 @@ test("volume and date-axis controls update the existing chart", async () => {
     {
       "lightweight-charts": {
         createChart: () => chart,
+        createSeriesMarkers: (_series, initial) => ({
+          setMarkers(markers) { this.markers = markers; },
+          markers: initial,
+        }),
         CandlestickSeries: {}, LineSeries: {}, HistogramSeries: {},
         LineStyle: { Solid: 0 },
       },
@@ -123,6 +136,11 @@ test("volume and date-axis controls update the existing chart", async () => {
         }),
       },
       "./stopLossOverlay": { createStopLossOverlay: () => emptyOverlay },
+      "./priceChangeTooltip": { createPriceChangeTooltip: () => ({
+        ...emptyOverlay,
+        hide() {},
+        setSignals() {},
+      }) },
     },
   );
   const adapter = createLightweightChart({});
@@ -138,4 +156,24 @@ test("volume and date-axis controls update the existing chart", async () => {
   assert.equal(drawdownVisible, true);
   assert.equal(series[2].applied.at(-1).visible, true);
   assert.equal(chartOptions.at(-1).timeScale.visible, true);
+  adapter.setAverageCost(250);
+  assert.equal(priceLines[2].options.at(-1).price, 250);
+  assert.equal(priceLines[2].options.at(-1).lineVisible, true);
+  assert.equal(priceLines[3].options.at(-1).price, 250);
+  adapter.setAverageCost(undefined);
+  assert.equal(priceLines[2].options.at(-1).lineVisible, false);
+  adapter.setTechnicalSignals([{
+    time: "2026-01-02",
+    kind: "buy",
+    reason: "test",
+    fastSma: 20,
+    slowSma: 19,
+    rsi: 60,
+    volumeRatio: 2,
+  }]);
+  adapter.setTheme(true);
+  assert.equal(chartOptions.at(-1).layout.background.color, "#111827");
+  assert.equal(chartOptions.at(-1).grid.vertLines.color, "#1f2937");
+  adapter.setTheme(false);
+  assert.equal(chartOptions.at(-1).layout.background.color, "#ffffff");
 });

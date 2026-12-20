@@ -14,6 +14,7 @@ import {
 import {
     appendProvisionalCandle,
 } from "./provisionalCandle";
+import { calculateTechnicalSignals } from "./technicalSignals";
 
 export async function getMarketData(
     request: MarketDataRequest,
@@ -44,6 +45,13 @@ export async function getMarketData(
             return null;
         }
 
+        const fullHistory = appendProvisionalCandle(
+            marketRecord.history,
+            { ...marketRecord.quote, symbol },
+        );
+        const history = filterHistory(fullHistory, request.timeframe);
+        const visibleTimes = new Set(history.map(candle => candle.time));
+
         return {
             quote:
                 marketRecord.quote
@@ -52,14 +60,12 @@ export async function getMarketData(
                         symbol,
                     }
                     : undefined,
-            history:
-                filterHistory(
-                    appendProvisionalCandle(
-                        marketRecord.history,
-                        { ...marketRecord.quote, symbol },
-                    ),
-                    request.timeframe,
-                ),
+            history,
+            previousCloseBeforeHistory:
+                fullHistory[fullHistory.length - history.length - 1]?.close,
+            technicalSignals:
+                calculateTechnicalSignals(fullHistory)
+                    .filter(signal => visibleTimes.has(signal.time)),
             quoteRefreshFailed:
                 marketRecord.quoteRefreshFailed,
         };

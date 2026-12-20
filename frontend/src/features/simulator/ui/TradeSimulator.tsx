@@ -99,13 +99,17 @@ import {
   removeSavedStopLoss,
   saveHigherStopLoss,
 } from "../../portfolio/services/stopLossService";
+import { PositionEditor } from "../../portfolio/ui/PositionEditor";
+import type { Position } from "../../portfolio/types";
 
 const EMPTY_MARKET_DATA: MarketData = {
   quote: undefined,
   history: [],
+  technicalSignals: [],
 };
 
 const DISPLAY_CONTROLS: readonly { key: keyof DisplayOptions; label: string }[] = [
+  { key: "technicalSignals", label: "Buy / sell signals" },
   { key: "drawdown", label: "Drawdown and line" },
   { key: "stockEvents", label: "Stock-specific events" },
   { key: "marketEvents", label: "Market-wide events" },
@@ -188,10 +192,14 @@ export function TradeSimulator({
   const [displayOptions, setDisplayOptions] = useState(
     () => loadUserPreferences().displayOptions,
   );
+  const [darkTheme, setDarkTheme] = useState(
+    () => loadUserPreferences().darkTheme,
+  );
   const [controlsPinned, setControlsPinned] = useState(false);
   const [controlsHovered, setControlsHovered] = useState(false);
   const [controlsFocused, setControlsFocused] = useState(false);
   const controlsOpen = controlsPinned || controlsHovered || controlsFocused;
+  const [positionEditorSymbol, setPositionEditorSymbol] = useState<string>();
 
   const [
     chartType,
@@ -347,6 +355,9 @@ export function TradeSimulator({
   const stopPrice =
     savedStopPrice ??
     calculatedStopPrice;
+  const selectedPosition = portfolio?.positions?.find(
+    position => position.symbol.trim().toUpperCase() === selectedSymbol,
+  );
 
   useEffect(() => {
 
@@ -632,6 +643,9 @@ export function TradeSimulator({
 
   function handleSymbolSelected(symbol: string): void {
     const normalizedSymbol = symbol.trim().toUpperCase();
+    if (!portfolio?.positions?.some(position => position.symbol.trim().toUpperCase() === normalizedSymbol)) {
+      setPositionEditorSymbol(normalizedSymbol);
+    }
     const quote = state.marketData.quote;
     const cachedQuote = getCachedMarketData(normalizedSymbol)?.quote;
     const latestOfficialCandle = state.marketData.history.findLast(
@@ -662,6 +676,35 @@ export function TradeSimulator({
     void handleLookup(symbol);
   }
 
+  function savePosition(position: Position): void {
+    if (!portfolio) return;
+    const normalizedPosition = { ...position, symbol: position.symbol.trim().toUpperCase() };
+    setWorkspace(current => ({
+      ...current,
+      portfolios: current.portfolios.map(item => item.id !== portfolio.id ? item : {
+        ...item,
+        positions: [
+          ...(item.positions ?? []).filter(existing => existing.symbol.trim().toUpperCase() !== normalizedPosition.symbol),
+          normalizedPosition,
+        ],
+      }),
+    }));
+    setPositionEditorSymbol(undefined);
+  }
+
+  function removePosition(symbol: string): void {
+    if (!portfolio) return;
+    setWorkspace(current => ({
+      ...current,
+      portfolios: current.portfolios.map(item => item.id !== portfolio.id ? item : {
+        ...item,
+        positions: (item.positions ?? []).filter(position =>
+          position.symbol.trim().toUpperCase() !== symbol.trim().toUpperCase()),
+      }),
+    }));
+    setPositionEditorSymbol(undefined);
+  }
+
   function handleSymbolDeleted(
     symbol: string
   ): void {
@@ -674,6 +717,7 @@ export function TradeSimulator({
       portfolio.id,
       symbol,
     );
+    removePosition(symbol);
 
     const wasSelected =
       portfolio.selectedSymbol === symbol;
@@ -926,6 +970,17 @@ export function TradeSimulator({
             />
 
           )}
+          {selectedSymbol && (
+            <button
+              type="button"
+              onClick={() => setPositionEditorSymbol(selectedSymbol)}
+              className="rounded border border-orange-200 bg-orange-50 px-2 py-1 text-xs text-orange-800 hover:bg-orange-100"
+            >
+              {selectedPosition
+                ? `${selectedPosition.quantity.toLocaleString()} sh @ $${selectedPosition.averagePrice.toFixed(2)}`
+                : "Add holding"}
+            </button>
+          )}
 
           <div
             className="relative order-first shrink-0"
@@ -966,6 +1021,19 @@ export function TradeSimulator({
                     }}
                   />
                   Stock symbols
+                </label>
+                <label className="mt-2 flex cursor-pointer items-center gap-2 whitespace-nowrap">
+                  <input
+                    type="checkbox"
+                    checked={darkTheme}
+                    onChange={event => {
+                      const enabled = event.target.checked;
+                      setDarkTheme(enabled);
+                      document.documentElement.classList.toggle("dark", enabled);
+                      updateUserPreferences({ darkTheme: enabled });
+                    }}
+                  />
+                  Dark theme
                 </label>
                 {DISPLAY_CONTROLS.map(({ key, label }) => (
                   <label key={key} className="mt-2 flex cursor-pointer items-center gap-2 whitespace-nowrap">
@@ -1134,12 +1202,14 @@ export function TradeSimulator({
                 chartType
               }
               displayOptions={displayOptions}
+              darkTheme={darkTheme}
               movingAverages={
                 movingAverages
               }
               stopPrice={
                 stopPrice
               }
+              averageCost={selectedPosition?.averagePrice}
 
 
               minimumStopPrice={
@@ -1161,6 +1231,17 @@ export function TradeSimulator({
 
       </div>
 
+      {positionEditorSymbol && (
+        <PositionEditor
+          key={`${portfolio?.id}:${positionEditorSymbol}`}
+          symbol={positionEditorSymbol}
+          position={portfolio?.positions?.find(position =>
+            position.symbol.trim().toUpperCase() === positionEditorSymbol)}
+          onSave={savePosition}
+          onRemove={() => removePosition(positionEditorSymbol)}
+          onClose={() => setPositionEditorSymbol(undefined)}
+        />
+      )}
     </Panel>
 
   );

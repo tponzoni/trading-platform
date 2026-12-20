@@ -37,12 +37,15 @@ type MarketChartProps = {
   ChartType;
 
   displayOptions: DisplayOptions;
+  darkTheme: boolean;
 
   movingAverages:
   readonly MovingAverageConfig[];
 
   stopPrice:
   number | undefined;
+
+  averageCost: number | undefined;
 
   minimumStopPrice:
   number | undefined;
@@ -66,10 +69,12 @@ export function MarketChart({
   chartType,
 
   displayOptions,
+  darkTheme,
 
   movingAverages,
 
   stopPrice,
+  averageCost,
 
   minimumStopPrice,
 
@@ -207,10 +212,16 @@ export function MarketChart({
       marketData.history,
       selectedSymbol,
       marketData.quote?.price,
+      marketData.previousCloseBeforeHistory,
+      quoteDate,
+      marketData.quote?.previousClose,
     );
   }, [
     marketData.history,
     marketData.quote?.price,
+    marketData.previousCloseBeforeHistory,
+    marketData.quote?.previousClose,
+    quoteDate,
     selectedSymbol,
   ]);
 
@@ -274,6 +285,20 @@ export function MarketChart({
     onStopPriceSave,
     displayOptions.stopLoss,
   ]);
+
+  useEffect(() => {
+    chartRef.current?.setAverageCost(averageCost);
+  }, [averageCost]);
+
+  useEffect(() => {
+    chartRef.current?.setTechnicalSignals(
+      displayOptions.technicalSignals ? marketData.technicalSignals : [],
+    );
+  }, [displayOptions.technicalSignals, marketData.technicalSignals]);
+
+  useEffect(() => {
+    chartRef.current?.setTheme(darkTheme);
+  }, [darkTheme]);
 
   useEffect(() => {
     chartRef.current?.setDrawdownVisible(displayOptions.drawdown);

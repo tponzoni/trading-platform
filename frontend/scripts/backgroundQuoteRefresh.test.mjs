@@ -126,6 +126,7 @@ test("symbol lookups reuse fresh quotes and refresh them after expiry", async ()
     "../../market/services/marketRepository": repository,
     "./filterHistory": { filterHistory: history => history },
     "./provisionalCandle": { appendProvisionalCandle: history => history },
+    "./technicalSignals": { calculateTechnicalSignals: () => [] },
   };
   const exports = {};
   runInNewContext(marketDataCode, {

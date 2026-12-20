@@ -11,6 +11,7 @@ export interface WorkspacePanelLayout {
 export type ChartType = "candles" | "line";
 
 export interface DisplayOptions {
+    technicalSignals: boolean;
     drawdown: boolean;
     stockEvents: boolean;
     marketEvents: boolean;
@@ -31,6 +32,7 @@ export interface UserPreferences {
     }
     chartType: ChartType;
     activeVideoIndex: number;
+    darkTheme: boolean;
     showSymbolButtons: boolean;
     displayOptions: DisplayOptions;
     movingAverages: {
@@ -50,8 +52,10 @@ export const EMPTY_USER_PREFERENCES: UserPreferences = {
   },
   chartType: "candles",
   activeVideoIndex: 0,
+  darkTheme: false,
   showSymbolButtons: true,
   displayOptions: {
+    technicalSignals: true,
     drawdown: true,
     stockEvents: true,
     marketEvents: true,

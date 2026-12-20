@@ -1,6 +1,7 @@
 import {
   CandlestickSeries,
   createChart,
+  createSeriesMarkers,
   HistogramSeries,
   LineSeries,
   LineStyle,
@@ -33,12 +34,17 @@ import {
   type StopLossOptions,
   type StopLossOverlay,
 } from "./stopLossOverlay";
+import { createPriceChangeTooltip } from "./priceChangeTooltip";
+import type { TechnicalSignal } from "../../services/technicalSignals";
 
 export interface LightweightChartAdapter {
   setHistory(
     history: HistoricalPrice[],
     symbol?: string,
     currentPrice?: number,
+    previousCloseBeforeHistory?: number,
+    quoteDate?: string,
+    quotePreviousClose?: number | null,
   ): void;
 
   setComparisonHistories(
@@ -60,6 +66,9 @@ export interface LightweightChartAdapter {
   setStopPrice(
     options: StopLossOptions
   ): void;
+  setAverageCost(price: number | undefined): void;
+  setTechnicalSignals(signals: readonly TechnicalSignal[]): void;
+  setTheme(dark: boolean): void;
 
   resize(width: number, height: number): void;
 
@@ -84,6 +93,7 @@ export function createLightweightChart(
       max:
         0,
     };
+  let activeAverageCost: number | undefined;
 
   function getOhlcAutoscaleInfo():
     {
@@ -95,13 +105,20 @@ export function createLightweightChart(
         number;
       };
     } {
+    const minValue = Number.isFinite(activeAverageCost)
+      ? Math.min(ohlcRange.min, activeAverageCost as number)
+      : ohlcRange.min;
+    const maxValue = Number.isFinite(activeAverageCost)
+      ? Math.max(ohlcRange.max, activeAverageCost as number)
+      : ohlcRange.max;
+
     return {
       priceRange:
         {
           minValue:
-            ohlcRange.min,
+            minValue,
           maxValue:
-            ohlcRange.max,
+            maxValue,
         },
     };
   }
@@ -181,6 +198,9 @@ export function createLightweightChart(
         getOhlcAutoscaleInfo,
     },
   );
+  const candleSignalMarkers = createSeriesMarkers(candleSeries, [], { zOrder: "top" });
+  const lineSignalMarkers = createSeriesMarkers(lineSeries, [], { zOrder: "top" });
+  let activeTechnicalSignals: readonly TechnicalSignal[] = [];
 
   const comparisonSeries =
     new Map<
@@ -250,6 +270,24 @@ export function createLightweightChart(
     lineVisible: false,
     title: "",
   });
+  const candleAverageCostLine = candleSeries.createPriceLine({
+    price: 0,
+    color: "#16a34a",
+    lineWidth: 2,
+    lineStyle: LineStyle.Dashed,
+    axisLabelVisible: false,
+    lineVisible: false,
+    title: "",
+  });
+  const lineAverageCostLine = lineSeries.createPriceLine({
+    price: 0,
+    color: "#16a34a",
+    lineWidth: 2,
+    lineStyle: LineStyle.Dashed,
+    axisLabelVisible: false,
+    lineVisible: false,
+    title: "",
+  });
 
   const eventOverlay: ChartEventOverlay =
     createChartEventOverlay(chart, container);
@@ -288,9 +326,17 @@ export function createLightweightChart(
 
     );
 
+  const priceChangeTooltip = createPriceChangeTooltip(
+    chart,
+    container,
+    () => activeChartType === "candles" ? candleSeries : lineSeries,
+    () => activeChartType,
+  );
+
   function handleVisibleRangeChanged():
     void {
 
+    priceChangeTooltip.hide();
     stopLossOverlay.update();
 
   }
@@ -305,7 +351,16 @@ export function createLightweightChart(
     history: HistoricalPrice[],
     symbol?: string,
     currentPrice?: number,
+    previousCloseBeforeHistory?: number,
+    quoteDate?: string,
+    quotePreviousClose?: number | null,
   ): void {
+    priceChangeTooltip.setHistory(
+      history,
+      previousCloseBeforeHistory,
+      quoteDate,
+      quotePreviousClose,
+    );
     ohlcRange =
       history.reduce(
         (range, candle) => ({
@@ -605,6 +660,7 @@ export function createLightweightChart(
   function setChartType(
     chartType: ChartType
   ): void {
+    priceChangeTooltip.hide();
 
     activeChartType =
       chartType;
@@ -645,7 +701,26 @@ export function createLightweightChart(
     drawdownOverlay.update();
 
     stopLossOverlay.update();
+    updateTechnicalSignals();
 
+  }
+  function updateTechnicalSignals(): void {
+    const markers = activeTechnicalSignals.map(signal => ({
+      id: `${signal.kind}-${signal.time}`,
+      time: signal.time as Time,
+      position: signal.kind === "buy" ? "belowBar" as const : "aboveBar" as const,
+      shape: signal.kind === "buy" ? "arrowUp" as const : "arrowDown" as const,
+      color: signal.kind === "buy" ? "#16a34a" : "#dc2626",
+      text: signal.kind === "buy" ? "B" : "S",
+      size: 1,
+    }));
+    candleSignalMarkers.setMarkers(markers);
+    lineSignalMarkers.setMarkers(markers);
+  }
+  function setTechnicalSignals(signals: readonly TechnicalSignal[]): void {
+    activeTechnicalSignals = signals;
+    priceChangeTooltip.setSignals(signals);
+    updateTechnicalSignals();
   }
   function setStopPrice(
     options: StopLossOptions
@@ -655,6 +730,41 @@ export function createLightweightChart(
       options
     );
 
+  }
+  function setAverageCost(price: number | undefined): void {
+    const valid = price !== undefined && Number.isFinite(price) && price > 0;
+    const value = valid ? price : 0;
+    activeAverageCost = valid ? price : undefined;
+    candleAverageCostLine.applyOptions({
+      price: value,
+      axisLabelVisible: valid,
+      lineVisible: valid,
+    });
+    lineAverageCostLine.applyOptions({
+      price: value,
+      axisLabelVisible: valid,
+      lineVisible: valid,
+    });
+    candleSeries.applyOptions({ autoscaleInfoProvider: getOhlcAutoscaleInfo });
+    lineSeries.applyOptions({ autoscaleInfoProvider: getOhlcAutoscaleInfo });
+  }
+  function setTheme(dark: boolean): void {
+    chart.applyOptions({
+      layout: {
+        background: { color: dark ? "#111827" : "#ffffff" },
+        textColor: dark ? "#d1d5db" : "#374151",
+      },
+      grid: {
+        vertLines: { color: dark ? "#1f2937" : "#f3f4f6" },
+        horzLines: { color: dark ? "#1f2937" : "#f3f4f6" },
+      },
+      rightPriceScale: {
+        borderColor: dark ? "#374151" : "#e5e7eb",
+      },
+      timeScale: {
+        borderColor: dark ? "#374151" : "#e5e7eb",
+      },
+    });
   }
   function setDisplayedStopPrice(
     stopPrice: number | undefined
@@ -741,6 +851,7 @@ export function createLightweightChart(
 
   function destroy(): void {
 
+    priceChangeTooltip.destroy();
     chart
       .timeScale()
       .unsubscribeVisibleLogicalRangeChange(
@@ -766,6 +877,9 @@ export function createLightweightChart(
     setVolumeVisible: visible => volumeSeries.applyOptions({ visible }),
     setDateAxisVisible: visible => chart.applyOptions({ timeScale: { visible } }),
     setStopPrice,
+    setAverageCost,
+    setTechnicalSignals,
+    setTheme,
     resize,
     refresh,
     destroy,
