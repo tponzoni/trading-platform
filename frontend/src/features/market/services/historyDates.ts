@@ -62,12 +62,15 @@ export function getDateDaysBefore(
 
 export function getLatestClosedTradingDate(
     now = new Date(),
+    symbol = "",
 ): string {
     const formatter =
         new Intl.DateTimeFormat(
             "en-US",
             {
-                timeZone: "America/New_York",
+                timeZone: isAsxSymbol(symbol)
+                    ? "Australia/Sydney"
+                    : "America/New_York",
                 year: "numeric",
                 month: "2-digit",
                 day: "2-digit",
@@ -146,3 +149,4 @@ export function getLatestClosedTradingDate(
 
     return formatDate(marketDate);
 }
+import { isAsxSymbol } from "./marketSymbol";

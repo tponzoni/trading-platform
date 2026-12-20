@@ -11,15 +11,17 @@ import { Header } from "./Header/Header";
 import { Workspace } from "./Workspace/Workspace";
 import { StatusBar } from "./StatusBar/StatusBar";
 import { LearningVideos } from "../features/decision-support/ui/LearningVideos";
-import { useEffect } from "react";
+import { useEffect, useState } from "react";
 import { loadUserPreferences } from "../shared/services/storage/userPreferencesService";
+import { applyTheme } from "../shared/theme";
 
 export function AppLayout() {
+  const [showLearningVideosButton, setShowLearningVideosButton] = useState(
+    () => loadUserPreferences().showLearningVideosButton,
+  );
   useEffect(() => {
-    document.documentElement.classList.toggle(
-      "dark",
-      loadUserPreferences().darkTheme,
-    );
+    const theme = loadUserPreferences().theme;
+    applyTheme(theme);
   }, []);
 
   return (
@@ -27,9 +29,12 @@ export function AppLayout() {
 
       <Header />
 
-      <Workspace />
+      <Workspace
+        showLearningVideosButton={showLearningVideosButton}
+        onLearningVideosVisibilityChanged={setShowLearningVideosButton}
+      />
 
-      <LearningVideos />
+      <LearningVideos showButton={showLearningVideosButton} />
 
       <StatusBar />
 

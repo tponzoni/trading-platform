@@ -89,7 +89,8 @@ export function SymbolSearch({
         autoFocus
         type="text"
         value={value}
-        placeholder="Stock symbol (e.g. AAPL)"
+        placeholder="Symbol"
+        title="Use AAPL for US stocks or CBA.AX for ASX stocks"
         readOnly={isLoading}
         aria-busy={isLoading}
         className="w-14 rounded-sm border px-1 py-1 text-xs outline-none focus:ring-2 focus:ring-blue-500 read-only:cursor-wait read-only:opacity-70"

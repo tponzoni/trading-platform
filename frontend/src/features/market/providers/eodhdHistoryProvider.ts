@@ -17,6 +17,7 @@ import {
     safeFetchJson,
 } from "../services/safeFetch";
 import { playLoaded } from "../../../shared/sounds/soundService";
+import { toEodhdSymbol } from "../services/marketSymbol";
 
 interface EodhdHistoryItem {
     date: string;
@@ -30,22 +31,6 @@ interface EodhdHistoryItem {
 
 const PROVIDER =
     "eodhd";
-
-function normalizeEodhdSymbol(
-    symbol: string,
-): string {
-    const normalizedSymbol =
-        symbol.trim().toUpperCase();
-
-    if (
-        normalizedSymbol.endsWith(".US") ||
-        normalizedSymbol.endsWith(".AU")
-    ) {
-        return normalizedSymbol;
-    }
-
-    return `${normalizedSymbol}.US`;
-}
 
 export async function fetchEodhdHistory(
     symbol: string,
@@ -79,10 +64,7 @@ export async function fetchEodhdHistory(
 
         attemptedTokens.add(token);
 
-        const eodhdSymbol =
-            normalizeEodhdSymbol(
-                symbol
-            );
+        const eodhdSymbol = toEodhdSymbol(symbol);
 
         const url =
             "/api/eodhd/api/eod/" +

@@ -73,9 +73,13 @@ test("hover waits one second and shows close-to-close change, including the firs
   let mode = "candles";
   const overlay = createPriceChangeTooltip(chart, container, () => ({
     priceToCoordinate: price => price,
+  }), () => ({
+    data: () => [{ value: 1 }],
+    priceToCoordinate: value => 260 + value / 100,
   }), () => mode);
   const tooltip = container.children[0];
-  const [date, price, change, volatility, signal] = tooltip.children;
+  const volumeGuide = container.children[1];
+  const [date, price, change, volatility, volume, signal] = tooltip.children;
   const history = [
     { time: times[0], close: 120, high: 125, low: 115 },
     { time: times[1], close: 90, high: 100, low: 85 },
@@ -137,6 +141,28 @@ test("hover waits one second and shows close-to-close change, including the firs
   move(0, 120);
   fire();
   assert.equal(volatility.textContent, "Intraday volatility unavailable");
+  const volumeHistory = [
+    { ...history[0], volume: 1000 },
+    { ...history[1], volume: 2000 },
+  ];
+  overlay.setHistory(volumeHistory, undefined, undefined, undefined);
+  handler({ time: times[1], point: { x: 20, y: 90 } });
+  fire();
+  assert.equal(volume.textContent, "Highest volume: 2,000; 100.00% above prior day; 100.00% above prior 1-session avg");
+  overlay.setHistory([
+    ...volumeHistory,
+    { ...history[2], isProvisional: false, volume: 1500 },
+  ], undefined, undefined, undefined);
+  handler({ time: times[2], point: { x: 30, y: 90 } });
+  fire();
+  assert.equal(volume.style.display, "none");
+  handler({ time: times[1], point: { x: 20, y: 280 } });
+  fire();
+  assert.equal(tooltip.style.display, "block");
+  assert.equal(volumeGuide.style.display, "block");
+  assert.equal(volumeGuide.style.top, "280px");
+  handler({ time: times[1], point: { x: 20, y: 90 } });
+  assert.equal(volumeGuide.style.display, "none");
   events.get("pointerleave")();
   assert.equal(tooltip.style.display, "none");
   move(0, 120);
@@ -159,6 +185,7 @@ test("timeframe filtering keeps the previous close without adding a candle to th
     "./filterHistory": filter,
     "./provisionalCandle": { appendProvisionalCandle: value => value },
     "./technicalSignals": { calculateTechnicalSignals: () => [] },
+    "../../market/services/marketSymbol": { normalizeMarketSymbol: symbol => symbol.trim().toUpperCase().replace(/\.AU$/, ".AX") },
   });
   const oneDay = await service.getMarketData({ symbol: "TEST", timeframe: "1D" });
   assert.equal(oneDay.history.length, 1);

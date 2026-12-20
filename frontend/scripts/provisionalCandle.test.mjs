@@ -65,7 +65,11 @@ test("does not replace official candles or invent a date", () => {
     timestamp: Date.parse("2026-12-15T20:00:00Z") / 1000,
   }, now), history);
   assert.equal(appendProvisionalCandle(history, { price: 110 }, now), history);
-  assert.equal(appendProvisionalCandle(history, { ...quote, symbol: "BHP.AU" }, now), history);
+  assert.equal(
+    appendProvisionalCandle(history, { ...quote, symbol: "BHP.AU" }, now)
+      .at(-1).time,
+    "2026-12-17",
+  );
   assert.equal(appendProvisionalCandle(history, { ...quote, timestamp: now / 1000 + 1 }, now), history);
   assert.equal(appendProvisionalCandle([], quote, now).length, 0);
 });
@@ -124,6 +128,11 @@ test("manual refresh retries missing official history and keeps provisional cand
       getDateDaysBefore: () => "2025-12-16",
     },
     "./cachePolicy": { QUOTE_CACHE_TTL: 1000 * 60 * 60 * 5 },
+    "./marketSymbol": {
+      normalizeMarketSymbol: symbol => symbol.trim().toUpperCase().replace(/\.AU$/, ".AX"),
+      isAsxSymbol: symbol => /\.(AX|AU)$/i.test(symbol),
+    },
+    "../providers/eodhdQuoteProvider": { fetchEodhdQuote: async () => undefined },
   };
   const exports = {};
   runInNewContext(repositoryCode, {

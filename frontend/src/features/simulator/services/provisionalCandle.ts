@@ -9,7 +9,6 @@ export function getQuoteTradingDate(
 ): string | undefined {
     const timestamp = quote.timestamp;
     if (
-        quote.symbol?.trim().toUpperCase().endsWith(".AU") ||
         timestamp === undefined ||
         !Number.isFinite(timestamp) ||
         timestamp <= 0 ||
@@ -24,7 +23,9 @@ export function getQuoteTradingDate(
     }
 
     const parts = new Intl.DateTimeFormat("en-US", {
-        timeZone: "America/New_York",
+        timeZone: /\.(AX|AU)$/i.test(quote.symbol ?? "")
+            ? "Australia/Sydney"
+            : "America/New_York",
         year: "numeric",
         month: "2-digit",
         day: "2-digit",

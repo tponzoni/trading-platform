@@ -14,13 +14,16 @@ export function loadUserPreferences(): UserPreferences {
   try {
 
   const stored =
-    JSON.parse(value) as Partial<UserPreferences>;
+    JSON.parse(value) as Partial<UserPreferences> & { darkTheme?: boolean };
+
+  const theme = stored.theme ?? (stored.darkTheme ? "dark" : undefined);
 
   return {
 
     ...EMPTY_USER_PREFERENCES,
 
     ...stored,
+    theme: theme ?? EMPTY_USER_PREFERENCES.theme,
 
     layout: {
 
@@ -57,6 +60,10 @@ export function loadUserPreferences(): UserPreferences {
     displayOptions: {
       ...EMPTY_USER_PREFERENCES.displayOptions,
       ...stored.displayOptions,
+    },
+    noteHeights: {
+      ...EMPTY_USER_PREFERENCES.noteHeights,
+      ...stored.noteHeights,
     },
 
   };

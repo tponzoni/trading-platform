@@ -10,6 +10,7 @@ import {
     getCachedCompanyProfile,
     saveCompanyProfile,
 } from "./companyProfileCache";
+import { normalizeMarketSymbol } from "./marketSymbol";
 
 const pendingRequests =
     new Map<
@@ -21,7 +22,7 @@ export async function getCompanyProfile(
     symbol: string,
 ): Promise<CompanyProfile | undefined> {
     const normalizedSymbol =
-        symbol.trim().toUpperCase();
+        normalizeMarketSymbol(symbol);
 
     if (!normalizedSymbol) {
         return undefined;

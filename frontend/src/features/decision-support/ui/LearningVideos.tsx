@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useRef, useState } from "react";
 
 import {
   loadUserPreferences,
@@ -38,7 +38,7 @@ const VIDEO_IDS = [
   "rViCsB0vB2k",
 ] as const;
 
-export function LearningVideos() {
+export function LearningVideos({ showButton }: { showButton: boolean }) {
   const [isOpen, setIsOpen] = useState(false);
   const [hasOpened, setHasOpened] = useState(false);
   const [activeIndex, setActiveIndex] = useState(() => {
@@ -47,6 +47,13 @@ export function LearningVideos() {
       ? savedIndex
       : 0;
   });
+  const [top, setTop] = useState(() => Math.max(
+    0,
+    loadUserPreferences().learningVideosTop,
+  ));
+  const drag = useRef<{ startY: number; startTop: number; moved: boolean } | undefined>(
+    undefined,
+  );
 
   function changeVideo(direction: -1 | 1): void {
     const nextIndex = (activeIndex + direction + VIDEO_IDS.length) % VIDEO_IDS.length;
@@ -55,16 +62,50 @@ export function LearningVideos() {
   }
 
   return (
-    <aside className="fixed top-16 right-0 z-50 flex items-start">
+    <aside
+      className="fixed right-0 z-50 flex items-start"
+      style={{ top: `${top}px` }}
+    >
       <button
         type="button"
         aria-expanded={isOpen}
         aria-controls="learning-videos"
         onClick={() => {
+          if (drag.current?.moved) {
+            drag.current.moved = false;
+            return;
+          }
           setHasOpened(true);
           setIsOpen(open => !open);
         }}
-        className="rounded-l border border-r-0 border-gray-300 bg-white px-2 py-2 text-xs text-gray-700 shadow-sm hover:bg-blue-50"
+        onPointerDown={event => {
+          drag.current = {
+            startY: event.clientY,
+            startTop: top,
+            moved: false,
+          };
+          event.currentTarget.setPointerCapture(event.pointerId);
+        }}
+        onPointerMove={event => {
+          if (!drag.current || !event.currentTarget.hasPointerCapture(event.pointerId)) return;
+          const distance = event.clientY - drag.current.startY;
+          drag.current.moved ||= Math.abs(distance) > 3;
+          const buttonHeight = event.currentTarget.offsetHeight;
+          const nextTop = Math.min(
+            window.innerHeight - buttonHeight,
+            Math.max(0, drag.current.startTop + distance),
+          );
+          setTop(nextTop);
+        }}
+        onPointerUp={event => {
+          if (event.currentTarget.hasPointerCapture(event.pointerId)) {
+            event.currentTarget.releasePointerCapture(event.pointerId);
+          }
+          updateUserPreferences({ learningVideosTop: top });
+        }}
+        onPointerCancel={() => updateUserPreferences({ learningVideosTop: top })}
+        style={{ display: showButton ? undefined : "none", cursor: "ns-resize", touchAction: "none" }}
+        className="select-none rounded-l border border-r-0 border-gray-300 bg-white px-2 py-2 text-xs text-gray-700 shadow-sm hover:bg-blue-50"
       >
         {isOpen ? "Close" : "Learning videos"}
       </button>

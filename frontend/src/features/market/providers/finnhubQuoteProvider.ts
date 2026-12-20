@@ -13,6 +13,7 @@ import {
     safeFetchJson,
 } from "../services/safeFetch";
 import type { StockQuote } from "../types";
+import { toFinnhubSymbol } from "../services/marketSymbol";
 
 interface FinnhubQuoteResponse {
     c: number;
@@ -51,8 +52,7 @@ export async function fetchFinnhubQuote(
 
         attemptedKeys.add(key);
 
-        const normalizedSymbol =
-            symbol.trim().toUpperCase();
+        const normalizedSymbol = toFinnhubSymbol(symbol);
 
         const url =
             "https://finnhub.io/api/v1/quote" +

@@ -94,6 +94,7 @@ test("volume and date-axis controls update the existing chart", async () => {
   let drawdownVisible;
   const chart = {
     markerPlugins: [],
+    panes: () => [{}],
     addSeries: () => {
       const item = {
         applied: [],
@@ -120,6 +121,11 @@ test("volume and date-axis controls update the existing chart", async () => {
     {
       "lightweight-charts": {
         createChart: () => chart,
+        createTextWatermark: () => ({
+          options: [],
+          applyOptions(options) { this.options.push(options); },
+          detach() {},
+        }),
         createSeriesMarkers: (_series, initial) => ({
           setMarkers(markers) { this.markers = markers; },
           markers: initial,
@@ -171,9 +177,25 @@ test("volume and date-axis controls update the existing chart", async () => {
     rsi: 60,
     volumeRatio: 2,
   }]);
-  adapter.setTheme(true);
+  adapter.setTheme("dark");
   assert.equal(chartOptions.at(-1).layout.background.color, "#111827");
   assert.equal(chartOptions.at(-1).grid.vertLines.color, "#1f2937");
-  adapter.setTheme(false);
+  adapter.setTheme("light");
   assert.equal(chartOptions.at(-1).layout.background.color, "#ffffff");
+  adapter.setTheme("futuristic");
+  assert.equal(chartOptions.at(-1).layout.background.color, "#020617");
+  assert.equal(chartOptions.at(-1).grid.vertLines.color, "#083344");
+  const brandedThemes = {
+    matrix: "#020603",
+    salesforce: "#f8fbff",
+    dynamics: "#faf7ff",
+    sap: "#f7fbff",
+    cnn: "#111111",
+    america: "#f8fafc",
+    brazil: "#f7fff9",
+  };
+  for (const [theme, background] of Object.entries(brandedThemes)) {
+    adapter.setTheme(theme);
+    assert.equal(chartOptions.at(-1).layout.background.color, background);
+  }
 });

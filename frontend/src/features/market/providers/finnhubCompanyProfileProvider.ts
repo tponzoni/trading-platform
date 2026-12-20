@@ -16,6 +16,7 @@ import {
 import type {
     CompanyProfile,
 } from "../types";
+import { toFinnhubSymbol } from "../services/marketSymbol";
 
 interface FinnhubCompanyProfileResponse {
     name?: string;
@@ -59,8 +60,7 @@ export async function fetchFinnhubCompanyProfile(
 
         attemptedKeys.add(key);
 
-        const normalizedSymbol =
-            symbol.trim().toUpperCase();
+        const normalizedSymbol = toFinnhubSymbol(symbol);
 
         const url =
             "https://finnhub.io/api/v1/stock/profile2" +

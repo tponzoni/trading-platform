@@ -34,6 +34,9 @@ import {
 import {
     QUOTE_CACHE_TTL,
 } from "./cachePolicy";
+import { normalizeMarketSymbol } from "./marketSymbol";
+import { isAsxSymbol } from "./marketSymbol";
+import { fetchEodhdQuote } from "../providers/eodhdQuoteProvider";
 
 const pendingRequests = new Map<
     string,
@@ -147,7 +150,7 @@ async function loadMarketRecord(
         );
 
     const latestClosedTradingDate =
-        getLatestClosedTradingDate();
+        getLatestClosedTradingDate(new Date(), symbol);
 
     //
     // Actual candle history is authoritative.
@@ -198,11 +201,9 @@ async function loadMarketRecord(
 
     const quotePromise =
         quoteIsFresh && cached?.quote
-            ? Promise.resolve(
-                cached.quote
-            )
-            : fetchFinnhubQuote(
-                symbol
+            ? Promise.resolve(cached.quote)
+            : fetchFinnhubQuote(symbol).then(async quote =>
+                quote ?? (isAsxSymbol(symbol) ? fetchEodhdQuote(symbol) : undefined)
             );
 
     //
@@ -231,9 +232,28 @@ async function loadMarketRecord(
     // If the remote quote request fails,
     // retain the last successfully cached quote.
     //
+    const latestOfficialCandle =
+        mergeHistory(
+            seedHistory,
+            cachedDelta,
+            fetchedDelta,
+        ).at(-1);
     const quote =
         quoteResult ??
-        cached?.quote;
+        cached?.quote ??
+        (isAsxSymbol(symbol) && latestOfficialCandle
+            ? {
+                price: latestOfficialCandle.close,
+                previousClose: mergeHistory(
+                    seedHistory,
+                    cachedDelta,
+                    fetchedDelta,
+                ).at(-2)?.close ?? null,
+                open: latestOfficialCandle.open,
+                high: latestOfficialCandle.high,
+                low: latestOfficialCandle.low,
+            }
+            : undefined);
 
     //
     // Complete runtime history used by charts
@@ -315,10 +335,7 @@ export async function getMarketRecord(
     refreshQuote = false,
 ): Promise<MarketRecord | undefined> {
 
-    const normalizedSymbol =
-        symbol
-            .trim()
-            .toUpperCase();
+    const normalizedSymbol = normalizeMarketSymbol(symbol);
 
     if (!normalizedSymbol) {
         return undefined;
@@ -372,7 +389,7 @@ export async function getMarketRecord(
 export async function refreshCachedQuote(
     symbol: string,
 ): Promise<boolean> {
-    const normalizedSymbol = symbol.trim().toUpperCase();
+    const normalizedSymbol = normalizeMarketSymbol(symbol);
     if (!normalizedSymbol) {
         return false;
     }
@@ -397,7 +414,10 @@ export async function refreshCachedQuote(
             return "cached";
         }
 
-        const quote = await fetchFinnhubQuote(normalizedSymbol);
+        const quote = await fetchFinnhubQuote(normalizedSymbol) ??
+            (isAsxSymbol(normalizedSymbol)
+                ? await fetchEodhdQuote(normalizedSymbol)
+                : undefined);
         if (!quote) {
             return "failed";
         }

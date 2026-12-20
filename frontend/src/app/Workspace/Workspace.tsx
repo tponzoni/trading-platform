@@ -11,10 +11,17 @@ import {
 } from "../../shared/services/storage/userPreferencesService";
 import type { WorkspacePanelLayout } from "../../shared/services/storage/userPreferences";
 
-export function Workspace() {
+export function Workspace({
+  showLearningVideosButton,
+  onLearningVideosVisibilityChanged,
+}: {
+  showLearningVideosButton: boolean;
+  onLearningVideosVisibilityChanged(visible: boolean): void;
+}) {
 
   const [preferences, setPreferences] =
     useState(loadUserPreferences);
+  const [previewStopPrice, setPreviewStopPrice] = useState<number>();
 
   function handlePanelLayoutChanged(
     panelLayout: WorkspacePanelLayout
@@ -75,6 +82,17 @@ export function Workspace() {
 
         primary={
           <TradeSimulator
+            onStopPricePreview={setPreviewStopPrice}
+            isPortfolioPanelVisible={preferences.showPortfolioPanel}
+            showLearningVideosButton={showLearningVideosButton}
+            onLearningVideosVisibilityChanged={visible => {
+              onLearningVideosVisibilityChanged(visible);
+              updateUserPreferences({ showLearningVideosButton: visible });
+            }}
+            onPortfolioPanelVisibilityChanged={visible => {
+              setPreferences(current => ({ ...current, showPortfolioPanel: visible }));
+              updateUserPreferences({ showPortfolioPanel: visible });
+            }}
             isPortfolioCollapsed={
               preferences
                 .layout
@@ -83,7 +101,7 @@ export function Workspace() {
           />
         }
 
-        secondary={<PortfolioManager />}
+        secondary={<PortfolioManager previewStopPrice={previewStopPrice} />}
 
         panelLayout={
           preferences.layout.panelLayout
@@ -102,6 +120,7 @@ export function Workspace() {
         onPortfolioCollapsedChanged={
           handlePortfolioCollapsedChanged
         }
+        isPortfolioPanelVisible={preferences.showPortfolioPanel}
 
       />
 

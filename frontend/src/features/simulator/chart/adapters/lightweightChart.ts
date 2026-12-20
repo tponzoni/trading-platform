@@ -2,6 +2,7 @@ import {
   CandlestickSeries,
   createChart,
   createSeriesMarkers,
+  createTextWatermark,
   HistogramSeries,
   LineSeries,
   LineStyle,
@@ -27,7 +28,7 @@ import {
   createDrawdownOverlay,
   type DrawdownOverlay,
 } from "./drawdownOverlay";
-import type { ChartType } from "../../../../shared/services/storage/userPreferences";
+import type { ChartType, Theme } from "../../../../shared/services/storage/userPreferences";
 
 import {
   createStopLossOverlay,
@@ -68,7 +69,7 @@ export interface LightweightChartAdapter {
   ): void;
   setAverageCost(price: number | undefined): void;
   setTechnicalSignals(signals: readonly TechnicalSignal[]): void;
-  setTheme(dark: boolean): void;
+  setTheme(theme: Theme): void;
 
   resize(width: number, height: number): void;
 
@@ -170,6 +171,17 @@ export function createLightweightChart(
         labelVisible: true,
       },
     },
+  });
+  const symbolWatermark = createTextWatermark(chart.panes()[0], {
+    horzAlign: "center",
+    vertAlign: "center",
+    lines: [{
+      text: "",
+      color: "rgba(107, 114, 128, 0.10)",
+      fontSize: 140,
+      fontStyle: "bold",
+      fontFamily: "system-ui, sans-serif",
+    }],
   });
 
   const candleSeries: ISeriesApi<"Candlestick"> =
@@ -330,6 +342,7 @@ export function createLightweightChart(
     chart,
     container,
     () => activeChartType === "candles" ? candleSeries : lineSeries,
+    () => volumeSeries,
     () => activeChartType,
   );
 
@@ -404,6 +417,16 @@ export function createLightweightChart(
       symbol
         ?.trim()
         .toUpperCase();
+    symbolWatermark.applyOptions({
+      lines: [{
+        text: activeSymbol ?? "",
+        color: "rgba(107, 114, 128, 0.10)",
+        fontSize: 140,
+        fontStyle: "bold",
+        fontFamily: "system-ui, sans-serif",
+      }],
+      visible: activeSymbol !== undefined,
+    });
 
     candleSeries.setData(
       history.map(candle => ({
@@ -748,21 +771,50 @@ export function createLightweightChart(
     candleSeries.applyOptions({ autoscaleInfoProvider: getOhlcAutoscaleInfo });
     lineSeries.applyOptions({ autoscaleInfoProvider: getOhlcAutoscaleInfo });
   }
-  function setTheme(dark: boolean): void {
+  function setTheme(theme: Theme): void {
+    const palettes: Record<Theme, { background: string; text: string; grid: string; border: string }> = {
+      light: { background: "#ffffff", text: "#374151", grid: "#f3f4f6", border: "#e5e7eb" },
+      dark: { background: "#111827", text: "#d1d5db", grid: "#1f2937", border: "#374151" },
+      futuristic: { background: "#020617", text: "#67e8f9", grid: "#083344", border: "#164e63" },
+      matrix: { background: "#020603", text: "#86efac", grid: "#052e16", border: "#166534" },
+      salesforce: { background: "#f8fbff", text: "#032d60", grid: "#eaf5fe", border: "#b6dff6" },
+      dynamics: { background: "#faf7ff", text: "#3b0764", grid: "#f3e8ff", border: "#d8b4fe" },
+      sap: { background: "#f7fbff", text: "#003366", grid: "#e6f3fb", border: "#9ccfec" },
+      cnn: { background: "#111111", text: "#f5f5f5", grid: "#262626", border: "#4b1111" },
+      america: { background: "#f8fafc", text: "#15305b", grid: "#e8eef7", border: "#b8c5d8" },
+      brazil: { background: "#f7fff9", text: "#064e3b", grid: "#dcfce7", border: "#86d9a0" },
+    };
+    const palette = palettes[theme];
+    const watermarkColor = theme === "matrix"
+      ? "rgba(34, 197, 94, 0.09)"
+      : theme === "futuristic"
+        ? "rgba(103, 232, 249, 0.08)"
+        : theme === "dark" || theme === "cnn"
+          ? "rgba(209, 213, 219, 0.08)"
+          : "rgba(100, 116, 139, 0.09)";
+    symbolWatermark.applyOptions({
+      lines: [{
+        text: activeSymbol ?? "",
+        color: watermarkColor,
+        fontSize: 140,
+        fontStyle: "bold",
+        fontFamily: "system-ui, sans-serif",
+      }],
+    });
     chart.applyOptions({
       layout: {
-        background: { color: dark ? "#111827" : "#ffffff" },
-        textColor: dark ? "#d1d5db" : "#374151",
+        background: { color: palette.background },
+        textColor: palette.text,
       },
       grid: {
-        vertLines: { color: dark ? "#1f2937" : "#f3f4f6" },
-        horzLines: { color: dark ? "#1f2937" : "#f3f4f6" },
+        vertLines: { color: palette.grid },
+        horzLines: { color: palette.grid },
       },
       rightPriceScale: {
-        borderColor: dark ? "#374151" : "#e5e7eb",
+        borderColor: palette.border,
       },
       timeScale: {
-        borderColor: dark ? "#374151" : "#e5e7eb",
+        borderColor: palette.border,
       },
     });
   }
@@ -852,6 +904,7 @@ export function createLightweightChart(
   function destroy(): void {
 
     priceChangeTooltip.destroy();
+    symbolWatermark.detach();
     chart
       .timeScale()
       .unsubscribeVisibleLogicalRangeChange(

@@ -36,6 +36,7 @@ type SplitViewProps = {
   (
     isCollapsed: boolean
   ) => void;
+  isPortfolioPanelVisible: boolean;
 
 };
 
@@ -46,6 +47,7 @@ export function SplitView({
   onPanelLayoutChanged,
   isPortfolioCollapsed,
   onPortfolioCollapsedChanged,
+  isPortfolioPanelVisible,
 }: SplitViewProps) {
   const portfolioPanelRef =
     usePanelRef();
@@ -63,6 +65,7 @@ export function SplitView({
     );
 
     if (
+      !isPortfolioPanelVisible ||
       isPortfolioCollapsed
     ) {
       portfolioPanelRef.current?.collapse();
@@ -71,6 +74,7 @@ export function SplitView({
     }
   }, [
     isPortfolioCollapsed,
+    isPortfolioPanelVisible,
     portfolioPanelRef,
   ]);
 
@@ -80,6 +84,10 @@ export function SplitView({
   ): void {
     const collapsed =
       layout.portfolio <= 0;
+
+    if (!isPortfolioPanelVisible) {
+      return;
+    }
 
     setIsCollapsed(
       collapsed
@@ -153,7 +161,7 @@ export function SplitView({
         </div>
       </Panel>
 
-      <Separator
+      {isPortfolioPanelVisible && <Separator
         className="
           relative
           w-2
@@ -203,7 +211,7 @@ export function SplitView({
               : "›"
           }
         </button>
-      </Separator>
+      </Separator>}
 
       <Panel
         id="portfolio"
@@ -213,6 +221,7 @@ export function SplitView({
         panelRef={
           portfolioPanelRef
         }
+        className={!isPortfolioPanelVisible ? "hidden" : undefined}
       >
         <div className="flex h-full w-full min-h-0">
           {secondary}

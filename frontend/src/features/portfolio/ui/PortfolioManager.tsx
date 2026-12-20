@@ -11,7 +11,11 @@ import {
     exportOutdatedMarketCache,
 } from "../../market/services/exportMarketCache";
 
-export function PortfolioManager() {
+export function PortfolioManager({
+    previewStopPrice,
+}: {
+    previewStopPrice: number | undefined;
+}) {
     const { workspace, setWorkspace } = useWorkspace();
 
     function handlePortfolioSelected(portfolioId: string) {
@@ -144,6 +148,7 @@ export function PortfolioManager() {
                             portfolio.id === workspace.portfolioId,
                     )}
                     quote={workspace.quote}
+                    previewStopPrice={previewStopPrice}
                 />
 
                 <ResearchNotes />

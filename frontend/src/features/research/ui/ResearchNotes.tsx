@@ -1,6 +1,11 @@
 import {
     useWorkspace,
 } from "../../../app/providers/WorkspaceProvider";
+import { useEffect, useRef, useState } from "react";
+import {
+    loadUserPreferences,
+    updateUserPreferences,
+} from "../../../shared/services/storage/userPreferencesService";
 
 export function ResearchNotes() {
     const {
@@ -14,6 +19,34 @@ export function ResearchNotes() {
     );
 
     const symbol = portfolio?.selectedSymbol ?? "";
+    const initialHeights = useRef(loadUserPreferences().noteHeights);
+    const [heights, setHeights] = useState(initialHeights.current);
+    const tradeTextareaRef = useRef<HTMLTextAreaElement>(null);
+    const researchTextareaRef = useRef<HTMLTextAreaElement>(null);
+
+    useEffect(() => {
+      const observations = [
+        ["trade", tradeTextareaRef.current],
+        ["research", researchTextareaRef.current],
+      ] as const;
+      const observers = observations.flatMap(([key, textarea]) => {
+        if (!textarea) return [];
+        let lastHeight = textarea.offsetHeight;
+        const observer = new ResizeObserver(() => {
+          const nextHeight = Math.round(textarea.offsetHeight);
+          if (nextHeight === lastHeight) return;
+          lastHeight = nextHeight;
+          setHeights(current => ({ ...current, [key]: nextHeight }));
+          const saved = loadUserPreferences().noteHeights;
+          updateUserPreferences({
+            noteHeights: { ...saved, [key]: nextHeight },
+          });
+        });
+        observer.observe(textarea);
+        return [observer];
+      });
+      return () => observers.forEach(observer => observer.disconnect());
+    }, []);
 
     const symbolNote = workspace.symbolNotes?.find(
         note =>
@@ -125,10 +158,12 @@ export function ResearchNotes() {
                 </span>
 
                 <textarea
+                    ref={tradeTextareaRef}
                     id="tradeNote"
                     value={tradeNote?.notes ?? ""}
                     placeholder="Capture the setup, entry rationale, stop-loss logic, pyramiding plan and exit conditions for this portfolio."
                     rows={5}
+                    style={{ height: heights.trade }}
                     className="resize-y rounded-md border border-gray-300 p-2 text-xs outline-none focus:ring-2 focus:ring-blue-500"
                     onChange={event =>
                         handleTradeNotesChanged(
@@ -143,10 +178,12 @@ export function ResearchNotes() {
                 </span>
 
                 <textarea
+                    ref={researchTextareaRef}
                     id="symbolNote"
                     value={symbolNote?.notes ?? ""}
                     placeholder="Capture company, stock, sector, valuation and long-term observations."
                     rows={5}
+                    style={{ height: heights.research }}
                     className="resize-y rounded-md border border-gray-300 p-2 text-xs outline-none focus:ring-2 focus:ring-blue-500"
                     onChange={event =>
                         handleResearchNotesChanged(

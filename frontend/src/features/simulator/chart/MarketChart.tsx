@@ -14,6 +14,7 @@ import { getQuoteTradingDate } from "../services/provisionalCandle";
 import type {
   ChartType,
   DisplayOptions,
+  Theme,
 } from "../../../shared/services/storage/userPreferences";
 import type {
   MovingAverageConfig,
@@ -37,13 +38,14 @@ type MarketChartProps = {
   ChartType;
 
   displayOptions: DisplayOptions;
-  darkTheme: boolean;
+  theme: Theme;
 
   movingAverages:
   readonly MovingAverageConfig[];
 
   stopPrice:
   number | undefined;
+  currentPrice: number | undefined;
 
   averageCost: number | undefined;
 
@@ -52,6 +54,9 @@ type MarketChartProps = {
 
   onStopPriceSave(
     price: number
+  ): void;
+  onStopPricePreview(
+    price: number | undefined
   ): void;
 
 };
@@ -69,16 +74,18 @@ export function MarketChart({
   chartType,
 
   displayOptions,
-  darkTheme,
+  theme,
 
   movingAverages,
 
   stopPrice,
+  currentPrice,
   averageCost,
 
   minimumStopPrice,
 
   onStopPriceSave,
+  onStopPricePreview,
 
 }: MarketChartProps) {
   const quoteDate = marketData.quote
@@ -277,6 +284,8 @@ export function MarketChart({
       onSaveRequested:
         onStopPriceSave,
 
+      currentPrice,
+      onPreviewChanged: onStopPricePreview,
     });
 
   }, [
@@ -284,6 +293,8 @@ export function MarketChart({
     minimumStopPrice,
     onStopPriceSave,
     displayOptions.stopLoss,
+    currentPrice,
+    onStopPricePreview,
   ]);
 
   useEffect(() => {
@@ -297,8 +308,8 @@ export function MarketChart({
   }, [displayOptions.technicalSignals, marketData.technicalSignals]);
 
   useEffect(() => {
-    chartRef.current?.setTheme(darkTheme);
-  }, [darkTheme]);
+    chartRef.current?.setTheme(theme);
+  }, [theme]);
 
   useEffect(() => {
     chartRef.current?.setDrawdownVisible(displayOptions.drawdown);

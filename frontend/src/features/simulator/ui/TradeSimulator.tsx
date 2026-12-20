@@ -60,6 +60,7 @@ import {
 import {
   getLatestClosedTradingDate,
 } from "../../market/services/historyDates";
+import { normalizeMarketSymbol } from "../../market/services/marketSymbol";
 
 import {
   refreshPortfolioQuotesInBackground,
@@ -86,6 +87,7 @@ import type {
 import type {
   ChartType,
   DisplayOptions,
+  Theme,
 } from "../../../shared/services/storage/userPreferences";
 import type {
   MovingAverageConfig,
@@ -101,6 +103,7 @@ import {
 } from "../../portfolio/services/stopLossService";
 import { PositionEditor } from "../../portfolio/ui/PositionEditor";
 import type { Position } from "../../portfolio/types";
+import { applyTheme, THEMES } from "../../../shared/theme";
 
 const EMPTY_MARKET_DATA: MarketData = {
   quote: undefined,
@@ -125,10 +128,22 @@ const DISPLAY_CONTROLS: readonly { key: keyof DisplayOptions; label: string }[] 
 type TradeSimulatorProps = {
   isPortfolioCollapsed:
   boolean;
+  onStopPricePreview(
+    price: number | undefined
+  ): void;
+  isPortfolioPanelVisible: boolean;
+  onPortfolioPanelVisibilityChanged(visible: boolean): void;
+  showLearningVideosButton: boolean;
+  onLearningVideosVisibilityChanged(visible: boolean): void;
 };
 
 export function TradeSimulator({
   isPortfolioCollapsed,
+  onStopPricePreview,
+  isPortfolioPanelVisible,
+  onPortfolioPanelVisibilityChanged,
+  showLearningVideosButton,
+  onLearningVideosVisibilityChanged,
 }: TradeSimulatorProps) {
 
   const {
@@ -192,8 +207,8 @@ export function TradeSimulator({
   const [displayOptions, setDisplayOptions] = useState(
     () => loadUserPreferences().displayOptions,
   );
-  const [darkTheme, setDarkTheme] = useState(
-    () => loadUserPreferences().darkTheme,
+  const [theme, setTheme] = useState<Theme>(
+    () => loadUserPreferences().theme,
   );
   const [controlsPinned, setControlsPinned] = useState(false);
   const [controlsHovered, setControlsHovered] = useState(false);
@@ -423,11 +438,19 @@ export function TradeSimulator({
       );
 
     if (existingStopLoss) {
-
-      setSavedStopPrice(
-        existingStopLoss.price
-      );
-
+      const trailingStopPrice = Number(Math.max(
+        existingStopLoss.price,
+        calculatedStopPrice,
+      ).toFixed(2));
+      if (trailingStopPrice > existingStopLoss.price) {
+        saveHigherStopLoss(
+          portfolio.id,
+          selectedSymbol,
+          trailingStopPrice,
+          existingStopLoss.isManual,
+        );
+      }
+      setSavedStopPrice(trailingStopPrice);
       return;
 
     }
@@ -487,16 +510,14 @@ export function TradeSimulator({
     compareSelectedSymbol = false,
   ): Promise<void> {
 
-    const symbol = (
+    const symbol = normalizeMarketSymbol((
       typeof requestedSymbol ===
         "string"
 
         ? requestedSymbol
 
         : state.searchText ?? ""
-    )
-      .trim()
-      .toUpperCase();
+    ));
 
     if (!symbol) {
       return;
@@ -642,7 +663,7 @@ export function TradeSimulator({
   }
 
   function handleSymbolSelected(symbol: string): void {
-    const normalizedSymbol = symbol.trim().toUpperCase();
+    const normalizedSymbol = normalizeMarketSymbol(symbol);
     if (!portfolio?.positions?.some(position => position.symbol.trim().toUpperCase() === normalizedSymbol)) {
       setPositionEditorSymbol(normalizedSymbol);
     }
@@ -668,7 +689,7 @@ export function TradeSimulator({
       cachedQuote?.high === quote.high &&
       cachedQuote?.low === quote.low &&
       latestOfficialCandle !== undefined &&
-      latestOfficialCandle.time >= getLatestClosedTradingDate()
+      latestOfficialCandle.time >= getLatestClosedTradingDate(new Date(), normalizedSymbol)
     ) {
       return;
     }
@@ -1010,6 +1031,24 @@ export function TradeSimulator({
                 id="display-controls"
                 className="absolute left-0 z-40 max-h-[70vh] min-w-48 overflow-y-auto rounded border border-gray-300 bg-white p-2 text-xs shadow-lg"
               >
+                <label className="mt-2 block whitespace-nowrap">
+                  Theme
+                  <select
+                    aria-label="Theme"
+                    value={theme}
+                    onChange={event => {
+                      const nextTheme = event.target.value as Theme;
+                      setTheme(nextTheme);
+                      applyTheme(nextTheme);
+                      updateUserPreferences({ theme: nextTheme });
+                    }}
+                    className="ml-2 rounded border border-gray-300 bg-white px-2 py-1"
+                  >
+                    {THEMES.map(theme => (
+                      <option key={theme.value} value={theme.value}>{theme.label}</option>
+                    ))}
+                  </select>
+                </label>
                 <label className="flex cursor-pointer items-center gap-2 whitespace-nowrap">
                   <input
                     type="checkbox"
@@ -1025,15 +1064,18 @@ export function TradeSimulator({
                 <label className="mt-2 flex cursor-pointer items-center gap-2 whitespace-nowrap">
                   <input
                     type="checkbox"
-                    checked={darkTheme}
-                    onChange={event => {
-                      const enabled = event.target.checked;
-                      setDarkTheme(enabled);
-                      document.documentElement.classList.toggle("dark", enabled);
-                      updateUserPreferences({ darkTheme: enabled });
-                    }}
+                    checked={isPortfolioPanelVisible}
+                    onChange={event => onPortfolioPanelVisibilityChanged(event.target.checked)}
                   />
-                  Dark theme
+                  Portfolio panel and boundary
+                </label>
+                <label className="mt-2 flex cursor-pointer items-center gap-2 whitespace-nowrap">
+                  <input
+                    type="checkbox"
+                    checked={showLearningVideosButton}
+                    onChange={event => onLearningVideosVisibilityChanged(event.target.checked)}
+                  />
+                  Learning videos button
                 </label>
                 {DISPLAY_CONTROLS.map(({ key, label }) => (
                   <label key={key} className="mt-2 flex cursor-pointer items-center gap-2 whitespace-nowrap">
@@ -1202,13 +1244,14 @@ export function TradeSimulator({
                 chartType
               }
               displayOptions={displayOptions}
-              darkTheme={darkTheme}
+              theme={theme}
               movingAverages={
                 movingAverages
               }
               stopPrice={
                 stopPrice
               }
+              currentPrice={currentPrice}
               averageCost={selectedPosition?.averagePrice}
 
 
@@ -1223,6 +1266,7 @@ export function TradeSimulator({
                 handleStopPriceSave
 
               }
+              onStopPricePreview={onStopPricePreview}
             />
 
           </div>

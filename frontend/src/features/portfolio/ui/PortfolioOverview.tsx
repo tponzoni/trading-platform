@@ -8,15 +8,18 @@ import { getCapitalRequired } from "../calculations/capitalRequired";
 import { getMaximumLoss } from "../calculations/maximumLoss";
 import { getBalancedPyramidingPlan } from "../calculations/pyramiding";
 import type { StockQuote } from "../../market/types";
+import { getSavedStopLoss } from "../services/stopLossService";
 
 type PortfolioOverviewProps = {
     portfolio: Portfolio | undefined;
     quote: StockQuote | undefined;
+    previewStopPrice: number | undefined;
 };
 
 export function PortfolioOverview({
     portfolio,
     quote,
+    previewStopPrice,
 }: PortfolioOverviewProps) {
     if (!portfolio) {
         return null;
@@ -24,10 +27,20 @@ export function PortfolioOverview({
 
     const maximumRisk = getMaximumTradeRisk(portfolio);
 
-    const stopPrice =
+    const calculatedStopPrice =
         quote === undefined
             ? undefined
             : getStopLossPrice(quote.price, portfolio.stopLossPercent);
+    const savedStopPrice = portfolio.selectedSymbol
+        ? getSavedStopLoss(portfolio.id, portfolio.selectedSymbol)?.price ?? calculatedStopPrice
+        : calculatedStopPrice;
+    const stopPrice = previewStopPrice ?? savedStopPrice;
+    const stopDistance = quote && stopPrice !== undefined
+        ? quote.price - stopPrice
+        : undefined;
+    const stopDistancePercent = quote && stopDistance !== undefined
+        ? stopDistance / quote.price * 100
+        : undefined;
 
     const lossPerShare =
         stopPrice === undefined || quote === undefined
@@ -98,13 +111,19 @@ export function PortfolioOverview({
                 <span>Trailing Stop</span>
 
                 <span className="text-right">
-                    {portfolio.stopLossPercent.toFixed(0)}%
+                    {stopDistancePercent?.toFixed(2) ?? portfolio.stopLossPercent.toFixed(0)}%
                 </span>
 
                 <span>Stop Price</span>
 
                 <span className="text-right">
                     $ {stopPrice?.toFixed(2) ?? "—"}
+                </span>
+
+                <span>Stop distance</span>
+
+                <span className="text-right">
+                    $ {stopDistance?.toFixed(2) ?? "—"} ({stopDistancePercent?.toFixed(2) ?? "—"}%)
                 </span>
 
                 {/*

@@ -131,6 +131,8 @@ export function createChartEventOverlay(
           left: "50%",
           borderLeft: `1px dashed ${color}`,
           opacity: "0.75",
+          transition: "opacity 120ms ease, border-width 120ms ease",
+          pointerEvents: "auto",
         });
 
         const marker = document.createElement("div");
@@ -189,8 +191,40 @@ export function createChartEventOverlay(
           overflowWrap:
             "anywhere",
           pointerEvents:
-            "none",
+            "auto",
+          transition:
+            "font-size 120ms ease, color 120ms ease, background 120ms ease, border-color 120ms ease, box-shadow 120ms ease, transform 120ms ease",
+          transformOrigin:
+            coordinate > chartContainer.clientWidth - 90
+              ? "right top"
+              : "left top",
         });
+
+        const activate = () => {
+          line.style.opacity = "1";
+          line.style.borderLeftWidth = "2px";
+          label.style.fontSize = "12px";
+          label.style.color = color;
+          label.style.background = "rgba(255, 255, 255, 0.96)";
+          label.style.borderColor = color;
+          label.style.boxShadow = `0 0 0 2px color-mix(in srgb, ${color} 18%, transparent)`;
+          label.style.transform = "scale(1.03)";
+        };
+        const deactivate = () => {
+          line.style.opacity = "0.75";
+          line.style.borderLeftWidth = "1px";
+          label.style.fontSize = "10px";
+          label.style.color = "#6b7280";
+          label.style.background = "rgba(249, 250, 251, 0.78)";
+          label.style.borderColor = "rgba(229, 231, 235, 0.7)";
+          label.style.boxShadow = "";
+          label.style.transform = "";
+        };
+        eventContainer.setAttribute("tabindex", "0");
+        eventContainer.addEventListener("pointerenter", activate);
+        eventContainer.addEventListener("pointerleave", deactivate);
+        eventContainer.addEventListener("focus", activate);
+        eventContainer.addEventListener("blur", deactivate);
 
         eventContainer.append(
           line,

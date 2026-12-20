@@ -15,14 +15,13 @@ import {
     appendProvisionalCandle,
 } from "./provisionalCandle";
 import { calculateTechnicalSignals } from "./technicalSignals";
+import { normalizeMarketSymbol } from "../../market/services/marketSymbol";
 
 export async function getMarketData(
     request: MarketDataRequest,
 ): Promise<MarketData | null> {
     const symbol =
-        request.symbol
-            .trim()
-            .toUpperCase();
+        normalizeMarketSymbol(request.symbol);
 
     if (!symbol) {
         return null;

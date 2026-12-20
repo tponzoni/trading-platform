@@ -8,6 +8,11 @@ html.dark {
   color-scheme: dark;
 }
 
+html.futuristic {
+  color-scheme: dark;
+  background: radial-gradient(circle at 50% -20%, #12314c 0, #020617 55%, #01030a 100%);
+}
+
 body {
   margin: 0;
 }
@@ -71,4 +76,183 @@ body {
   background-color: rgba(17, 24, 39, 0.96) !important;
   border-color: #4b5563 !important;
   color: #f3f4f6 !important;
+}
+
+.futuristic body {
+  background:
+    radial-gradient(circle at 20% 0%, rgba(14, 165, 233, 0.14), transparent 35%),
+    radial-gradient(circle at 80% 100%, rgba(34, 197, 94, 0.08), transparent 30%),
+    #020617;
+}
+
+.futuristic .bg-white {
+  background-color: rgba(3, 15, 30, 0.92);
+  box-shadow: 0 0 0 1px rgba(34, 211, 238, 0.12), 0 14px 40px rgba(0, 0, 0, 0.4);
+}
+
+.futuristic .bg-gray-50,
+.futuristic .bg-gray-100 {
+  background-color: rgba(8, 47, 73, 0.72);
+}
+
+.futuristic .text-gray-900,
+.futuristic .text-gray-700 {
+  color: #cffafe;
+}
+
+.futuristic .text-gray-500 {
+  color: #67e8f9;
+}
+
+.futuristic .border-gray-200,
+.futuristic .border-gray-300 {
+  border-color: #164e63;
+}
+
+.futuristic button,
+.futuristic select {
+  border-color: #155e75;
+}
+
+.futuristic input,
+.futuristic select,
+.futuristic textarea {
+  background-color: #03111f;
+  color: #cffafe;
+}
+
+.futuristic [role="tooltip"] {
+  background-color: rgba(3, 15, 30, 0.96) !important;
+  border-color: #0891b2 !important;
+  color: #cffafe !important;
+  box-shadow: 0 0 16px rgba(34, 211, 238, 0.18);
+}
+
+.salesforce {
+  color-scheme: light;
+  --theme-bg: #eaf5fe;
+  --theme-panel: #ffffff;
+  --theme-soft: #eaf5fe;
+  --theme-accent: #0176d3;
+  --theme-text: #032d60;
+  --theme-muted: #54698d;
+  --theme-border: #90d0fe;
+}
+
+.dynamics {
+  color-scheme: light;
+  --theme-bg: #f6f2ff;
+  --theme-panel: #ffffff;
+  --theme-soft: #ede9fe;
+  --theme-accent: #742774;
+  --theme-text: #3b0764;
+  --theme-muted: #6b5b73;
+  --theme-border: #d8b4fe;
+}
+
+.sap {
+  color-scheme: light;
+  --theme-bg: #eaf5fb;
+  --theme-panel: #ffffff;
+  --theme-soft: #dff2ff;
+  --theme-accent: #0070f2;
+  --theme-text: #003366;
+  --theme-muted: #46677d;
+  --theme-border: #9ccfec;
+}
+
+.cnn {
+  color-scheme: dark;
+  --theme-bg: #080808;
+  --theme-panel: #111111;
+  --theme-soft: #1f1f1f;
+  --theme-accent: #cc0000;
+  --theme-text: #f5f5f5;
+  --theme-muted: #bdbdbd;
+  --theme-border: #4b1111;
+}
+
+.america {
+  color-scheme: light;
+  --theme-bg: #eef2f8;
+  --theme-panel: #ffffff;
+  --theme-soft: #e6edf7;
+  --theme-accent: #b22234;
+  --theme-text: #15305b;
+  --theme-muted: #52657f;
+  --theme-border: #9fb0c8;
+}
+
+.brazil {
+  color-scheme: light;
+  --theme-bg: #eaf8ee;
+  --theme-panel: #ffffff;
+  --theme-soft: #dcfce7;
+  --theme-accent: #009c3b;
+  --theme-text: #064e3b;
+  --theme-muted: #47705b;
+  --theme-border: #86d9a0;
+}
+
+.matrix {
+  color-scheme: dark;
+  --theme-bg: #010402;
+  --theme-panel: #020603;
+  --theme-soft: #052e16;
+  --theme-accent: #22c55e;
+  --theme-text: #86efac;
+  --theme-muted: #4ade80;
+  --theme-border: #14532d;
+}
+
+.matrix body {
+  background:
+    radial-gradient(circle at 50% -20%, rgba(34, 197, 94, 0.14), transparent 45%),
+    repeating-linear-gradient(0deg, rgba(34, 197, 94, 0.018) 0, rgba(34, 197, 94, 0.018) 1px, transparent 1px, transparent 4px),
+    #010402;
+  color: var(--theme-text);
+}
+
+.matrix :is(button, input, select, textarea) {
+  font-family: "SFMono-Regular", Consolas, "Liberation Mono", monospace;
+}
+
+:is(.salesforce, .dynamics, .sap, .cnn, .america, .brazil, .matrix) body {
+  background: var(--theme-bg);
+  color: var(--theme-text);
+}
+
+:is(.salesforce, .dynamics, .sap, .cnn, .america, .brazil, .matrix) .bg-white {
+  background-color: var(--theme-panel);
+}
+
+:is(.salesforce, .dynamics, .sap, .cnn, .america, .brazil, .matrix) :is(.bg-gray-50, .bg-gray-100) {
+  background-color: var(--theme-bg);
+}
+
+:is(.salesforce, .dynamics, .sap, .cnn, .america, .brazil, .matrix) :is(.bg-blue-50, .bg-red-50, .bg-green-50, .bg-orange-50) {
+  background-color: var(--theme-soft);
+}
+
+:is(.salesforce, .dynamics, .sap, .cnn, .america, .brazil, .matrix) :is(.text-gray-900, .text-gray-700) {
+  color: var(--theme-text);
+}
+
+:is(.salesforce, .dynamics, .sap, .cnn, .america, .brazil, .matrix) :is(.text-gray-500, .text-blue-600, .text-blue-800) {
+  color: var(--theme-muted);
+}
+
+:is(.salesforce, .dynamics, .sap, .cnn, .america, .brazil, .matrix) :is(.border-gray-200, .border-gray-300) {
+  border-color: var(--theme-border);
+}
+
+:is(.salesforce, .dynamics, .sap, .cnn, .america, .brazil, .matrix) :is(input, select, textarea) {
+  background-color: var(--theme-panel);
+  color: var(--theme-text);
+}
+
+:is(.salesforce, .dynamics, .sap, .cnn, .america, .brazil, .matrix) [role="tooltip"] {
+  background-color: var(--theme-panel) !important;
+  border-color: var(--theme-accent) !important;
+  color: var(--theme-text) !important;
 }

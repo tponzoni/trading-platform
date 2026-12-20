@@ -35,6 +35,7 @@ function createRepository(fetchQuote) {
     "../providers/eodhdHistoryProvider": {
       fetchEodhdHistory: async () => { historyRequests++; return []; },
     },
+    "../providers/eodhdQuoteProvider": { fetchEodhdQuote: async () => undefined },
     "./marketDataCache": {
       getCachedMarketData: symbol => cached.get(symbol.trim().toUpperCase()),
       saveMarketData: (symbol, value) => cached.set(symbol, value),
@@ -47,6 +48,10 @@ function createRepository(fetchQuote) {
       getDateDaysBefore: () => "2025-12-15",
     },
     "./cachePolicy": { QUOTE_CACHE_TTL: 1000 * 60 * 60 },
+    "./marketSymbol": {
+      normalizeMarketSymbol: symbol => symbol.trim().toUpperCase().replace(/\.AU$/, ".AX"),
+      isAsxSymbol: symbol => /\.(AX|AU)$/i.test(symbol),
+    },
   };
   const exports = {};
   runInNewContext(javascript, {
@@ -127,6 +132,7 @@ test("symbol lookups reuse fresh quotes and refresh them after expiry", async ()
     "./filterHistory": { filterHistory: history => history },
     "./provisionalCandle": { appendProvisionalCandle: history => history },
     "./technicalSignals": { calculateTechnicalSignals: () => [] },
+    "../../market/services/marketSymbol": { normalizeMarketSymbol: symbol => symbol.trim().toUpperCase().replace(/\.AU$/, ".AX") },
   };
   const exports = {};
   runInNewContext(marketDataCode, {

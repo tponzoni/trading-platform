@@ -8,9 +8,13 @@ export interface StopLossOptions {
   price: number | undefined;
 
   minimumPrice: number | undefined;
+  currentPrice: number | undefined;
 
   onSaveRequested(
     price: number
+  ): void;
+  onPreviewChanged(
+    price: number | undefined
   ): void;
 
 }
@@ -131,8 +135,11 @@ export function createStopLossOverlay(
 
       minimumPrice:
         undefined,
+      currentPrice: undefined,
 
       onSaveRequested:
+        () => undefined,
+      onPreviewChanged:
         () => undefined,
 
     };
@@ -240,6 +247,21 @@ export function createStopLossOverlay(
     handle.style.top =
       `${coordinate}px`;
 
+    const currentPrice = options.currentPrice;
+    if (
+      isValidPrice(currentPrice) &&
+      draftPrice <= currentPrice
+    ) {
+      const difference = currentPrice - draftPrice;
+      const percentage = difference / currentPrice * 100;
+      const description = `$${difference.toFixed(2)} (${percentage.toFixed(2)}%) below current $${currentPrice.toFixed(2)}`;
+      handle.title = description;
+      handle.setAttribute("aria-valuetext", description);
+    } else {
+      handle.removeAttribute("title");
+      handle.removeAttribute("aria-valuetext");
+    }
+
     handle.setAttribute(
       "aria-valuenow",
       String(draftPrice)
@@ -276,17 +298,7 @@ export function createStopLossOverlay(
       return undefined;
     }
 
-    const minimumPrice =
-      getMinimumPrice();
-
-    if (minimumPrice === undefined) {
-      return price;
-    }
-
-    return Math.max(
-      price,
-      minimumPrice
-    );
+    return price;
 
   }
 
@@ -427,6 +439,7 @@ export function createStopLossOverlay(
     setDisplayedPrice(
       draftPrice
     );
+    options.onPreviewChanged(draftPrice);
 
     setCursorFromPrice(
       draftPrice
@@ -517,6 +530,7 @@ export function createStopLossOverlay(
       setDisplayedPrice(
         minimumPrice
       );
+      options.onPreviewChanged(minimumPrice);
 
       update();
 
@@ -544,6 +558,7 @@ export function createStopLossOverlay(
       setDisplayedPrice(
         minimumPrice
       );
+      options.onPreviewChanged(minimumPrice);
 
       update();
 
@@ -554,6 +569,7 @@ export function createStopLossOverlay(
     options.onSaveRequested(
       draftPrice
     );
+    options.onPreviewChanged(draftPrice);
 
     options = {
 
@@ -587,6 +603,7 @@ export function createStopLossOverlay(
       setDisplayedPrice(
         draftPrice
       );
+      nextOptions.onPreviewChanged(draftPrice);
 
     }
 

@@ -9,6 +9,17 @@ export interface WorkspacePanelLayout {
 }
 
 export type ChartType = "candles" | "line";
+export type Theme =
+  | "light"
+  | "dark"
+  | "futuristic"
+  | "matrix"
+  | "salesforce"
+  | "dynamics"
+  | "sap"
+  | "cnn"
+  | "america"
+  | "brazil";
 
 export interface DisplayOptions {
     technicalSignals: boolean;
@@ -32,8 +43,15 @@ export interface UserPreferences {
     }
     chartType: ChartType;
     activeVideoIndex: number;
-    darkTheme: boolean;
+    learningVideosTop: number;
+    noteHeights: {
+      trade: number;
+      research: number;
+    };
+    theme: Theme;
     showSymbolButtons: boolean;
+    showPortfolioPanel: boolean;
+    showLearningVideosButton: boolean;
     displayOptions: DisplayOptions;
     movingAverages: {
         smaPeriod?: MovingAveragePeriod;
@@ -52,8 +70,15 @@ export const EMPTY_USER_PREFERENCES: UserPreferences = {
   },
   chartType: "candles",
   activeVideoIndex: 0,
-  darkTheme: false,
+  learningVideosTop: 64,
+  noteHeights: {
+    trade: 90,
+    research: 90,
+  },
+  theme: "light",
   showSymbolButtons: true,
+  showPortfolioPanel: true,
+  showLearningVideosButton: true,
   displayOptions: {
     technicalSignals: true,
     drawdown: true,
