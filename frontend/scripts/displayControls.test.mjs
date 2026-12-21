@@ -99,6 +99,7 @@ test("volume and date-axis controls update the existing chart", async () => {
       const item = {
         applied: [],
         applyOptions(options) { this.applied.push(options); },
+        setData() {},
         createPriceLine: () => {
           const line = {
             options: [],
@@ -113,6 +114,7 @@ test("volume and date-axis controls update the existing chart", async () => {
       return item;
     },
     timeScale: () => ({ subscribeVisibleLogicalRangeChange() {} }),
+    priceScale: () => ({ applyOptions() {} }),
     applyOptions: options => chartOptions.push(options),
   };
   const emptyOverlay = { update() {}, destroy() {} };
@@ -146,6 +148,7 @@ test("volume and date-axis controls update the existing chart", async () => {
         ...emptyOverlay,
         hide() {},
         setSignals() {},
+        setVixHistory() {},
       }) },
     },
   );
@@ -177,6 +180,8 @@ test("volume and date-axis controls update the existing chart", async () => {
     rsi: 60,
     volumeRatio: 2,
   }]);
+  adapter.setVixHistory([{ time: "2026-01-02", close: 18.5 }]);
+  adapter.setVixVisible(true);
   adapter.setTheme("dark");
   assert.equal(chartOptions.at(-1).layout.background.color, "#111827");
   assert.equal(chartOptions.at(-1).grid.vertLines.color, "#1f2937");
@@ -197,5 +202,8 @@ test("volume and date-axis controls update the existing chart", async () => {
   for (const [theme, background] of Object.entries(brandedThemes)) {
     adapter.setTheme(theme);
     assert.equal(chartOptions.at(-1).layout.background.color, background);
+    if (theme === "matrix") {
+      assert.equal(series[3].applied.at(-1).color, "rgba(34, 197, 94, 0.78)");
+    }
   }
 });

@@ -70,6 +70,22 @@ test("builds provider requests with the correct exchange suffix", async () => {
   assert.equal(quoteResult.price, 150.5);
   assert.equal(quoteResult.symbol, "CBE.AX");
   assert.match(urls[0], /real-time\/CBE\.AU/);
+  urls.length = 0;
+  providerDependencies["../services/safeFetch"] = {
+    ApiRequestError: class extends Error {},
+    safeFetchJson: async url => {
+      urls.push(url);
+      return { General: { Code: "CBE", Name: "Cobre Limited", Sector: "Basic Materials", Exchange: "AU" } };
+    },
+  };
+  const profileProvider = await load(
+    "../src/features/market/providers/eodhdCompanyProfileProvider.ts",
+    providerDependencies,
+  );
+  const profile = await profileProvider.fetchEodhdCompanyProfile("CBE.AU");
+  assert.equal(profile.name, "Cobre Limited");
+  assert.equal(profile.symbol, "CBE.AX");
+  assert.match(urls[0], /fundamentals\/CBE\.AU/);
 });
 
 test("Sydney date logic allows an ASX quote candle and completed trading date", async () => {

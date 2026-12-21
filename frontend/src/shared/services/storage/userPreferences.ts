@@ -22,6 +22,7 @@ export type Theme =
   | "brazil";
 
 export interface DisplayOptions {
+    vix: boolean;
     technicalSignals: boolean;
     drawdown: boolean;
     stockEvents: boolean;
@@ -80,6 +81,7 @@ export const EMPTY_USER_PREFERENCES: UserPreferences = {
   showPortfolioPanel: true,
   showLearningVideosButton: true,
   displayOptions: {
+    vix: false,
     technicalSignals: true,
     drawdown: true,
     stockEvents: true,

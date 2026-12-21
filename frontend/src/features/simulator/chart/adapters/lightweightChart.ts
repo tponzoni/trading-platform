@@ -69,6 +69,8 @@ export interface LightweightChartAdapter {
   ): void;
   setAverageCost(price: number | undefined): void;
   setTechnicalSignals(signals: readonly TechnicalSignal[]): void;
+  setVixHistory(history: readonly HistoricalPrice[]): void;
+  setVixVisible(visible: boolean): void;
   setTheme(theme: Theme): void;
 
   resize(width: number, height: number): void;
@@ -255,6 +257,21 @@ export function createLightweightChart(
       lastValueVisible: false,
       priceLineVisible: false,
     });
+  const vixSeries: ISeriesApi<"Line"> = chart.addSeries(LineSeries, {
+    color: "rgba(139, 92, 246, 0.72)",
+    lineWidth: 2,
+    lineStyle: LineStyle.Dashed,
+    priceLineVisible: false,
+    lastValueVisible: false,
+    crosshairMarkerVisible: false,
+    priceScaleId: "vix",
+    visible: false,
+    title: "",
+  });
+  chart.priceScale("vix").applyOptions({
+    visible: false,
+    scaleMargins: { top: 0.08, bottom: 0.25 },
+  });
 
   volumeSeries.priceScale().applyOptions({
     scaleMargins: {
@@ -745,6 +762,16 @@ export function createLightweightChart(
     priceChangeTooltip.setSignals(signals);
     updateTechnicalSignals();
   }
+  function setVixHistory(history: readonly HistoricalPrice[]): void {
+    vixSeries.setData(history.map(candle => ({
+      time: candle.time as Time,
+      value: candle.close,
+    })));
+    priceChangeTooltip.setVixHistory(history);
+  }
+  function setVixVisible(visible: boolean): void {
+    vixSeries.applyOptions({ visible });
+  }
   function setStopPrice(
     options: StopLossOptions
   ): void {
@@ -785,6 +812,13 @@ export function createLightweightChart(
       brazil: { background: "#f7fff9", text: "#064e3b", grid: "#dcfce7", border: "#86d9a0" },
     };
     const palette = palettes[theme];
+    vixSeries.applyOptions({
+      color: theme === "matrix"
+        ? "rgba(34, 197, 94, 0.78)"
+        : theme === "cnn" || theme === "dark"
+          ? "rgba(196, 181, 253, 0.82)"
+          : "rgba(124, 58, 237, 0.78)",
+    });
     const watermarkColor = theme === "matrix"
       ? "rgba(34, 197, 94, 0.09)"
       : theme === "futuristic"
@@ -932,6 +966,8 @@ export function createLightweightChart(
     setStopPrice,
     setAverageCost,
     setTechnicalSignals,
+    setVixHistory,
+    setVixVisible,
     setTheme,
     resize,
     refresh,

@@ -54,8 +54,9 @@ export function createPriceChangeTooltip(
   const changeLabel = document.createElement("div");
   const volatilityLabel = document.createElement("div");
   const volumeLabel = document.createElement("div");
+  const vixLabel = document.createElement("div");
   const signalLabel = document.createElement("div");
-  tooltip.append(dateLabel, priceLabel, changeLabel, volatilityLabel, volumeLabel, signalLabel);
+  tooltip.append(dateLabel, priceLabel, changeLabel, volatilityLabel, volumeLabel, vixLabel, signalLabel);
 
   let history: readonly HistoricalPrice[] = [];
   let indices = new Map<string, number>();
@@ -63,6 +64,7 @@ export function createPriceChangeTooltip(
   let quoteDate: string | undefined;
   let quotePreviousClose: number | null | undefined;
   let signals = new Map<string, TechnicalSignal>();
+  let vixByDate = new Map<string, number>();
   let hoveredTime: string | undefined;
   let pointer = { x: 0, y: 0 };
   let timer: ReturnType<typeof setTimeout> | undefined;
@@ -142,6 +144,10 @@ export function createPriceChangeTooltip(
       volumeLabel.style.display = "none";
     }
     const signal = signals.get(candle.time);
+    const vix = vixByDate.get(candle.time);
+    vixLabel.textContent = vix === undefined ? "" : `VIX: ${vix.toFixed(2)}`;
+    vixLabel.style.display = vix === undefined ? "none" : "block";
+    vixLabel.style.color = "#8b5cf6";
     signalLabel.textContent = signal
       ? `${signal.kind.toUpperCase()}: ${signal.reason}`
       : "";
@@ -218,6 +224,9 @@ export function createPriceChangeTooltip(
     },
     setSignals(nextSignals: readonly TechnicalSignal[]): void {
       signals = new Map(nextSignals.map(signal => [signal.time, signal]));
+    },
+    setVixHistory(nextHistory: readonly HistoricalPrice[]): void {
+      vixByDate = new Map(nextHistory.map(candle => [candle.time, candle.close]));
     },
     hide,
     destroy(): void {

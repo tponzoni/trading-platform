@@ -9,6 +9,7 @@ export function normalizeMarketSymbol(symbol: string): string {
 
 export function toEodhdSymbol(symbol: string): string {
   const normalized = normalizeMarketSymbol(symbol);
+  if (normalized === "VIX.INDX") return normalized;
   if (normalized.endsWith(".AX")) {
     return `${normalized.slice(0, -3)}.AU`;
   }

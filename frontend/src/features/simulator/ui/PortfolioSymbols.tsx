@@ -285,7 +285,7 @@ export function PortfolioSymbols({
 
   return (
 
-    <div className="flex flex-wrap gap-2">
+    <div className="relative z-40 flex flex-wrap gap-2">
 
       {symbols.map((symbol) => {
 
@@ -541,6 +541,8 @@ export function PortfolioSymbols({
             className={`
               group
               relative
+              hover:z-50
+              focus-visible:z-50
               rounded
               border-2
               px-1.5
@@ -577,7 +579,7 @@ export function PortfolioSymbols({
                 absolute
                 left-0
                 top-full
-                z-[999]
+                z-[100]
                 mt-2
                 max-w-64
                 rounded

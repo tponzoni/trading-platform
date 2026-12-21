@@ -104,6 +104,7 @@ import {
 import { PositionEditor } from "../../portfolio/ui/PositionEditor";
 import type { Position } from "../../portfolio/types";
 import { applyTheme, THEMES } from "../../../shared/theme";
+import { estimateTigerCommission } from "../../portfolio/calculations/tigerCommission";
 
 const EMPTY_MARKET_DATA: MarketData = {
   quote: undefined,
@@ -112,6 +113,7 @@ const EMPTY_MARKET_DATA: MarketData = {
 };
 
 const DISPLAY_CONTROLS: readonly { key: keyof DisplayOptions; label: string }[] = [
+  { key: "vix", label: "VIX pressure overlay" },
   { key: "technicalSignals", label: "Buy / sell signals" },
   { key: "drawdown", label: "Drawdown and line" },
   { key: "stockEvents", label: "Stock-specific events" },
@@ -373,6 +375,24 @@ export function TradeSimulator({
   const selectedPosition = portfolio?.positions?.find(
     position => position.symbol.trim().toUpperCase() === selectedSymbol,
   );
+  const positionProfit = selectedPosition && currentPrice !== undefined
+    ? (currentPrice - selectedPosition.averagePrice) * selectedPosition.quantity
+    : undefined;
+  const positionProfitPercent = selectedPosition && currentPrice !== undefined &&
+    selectedPosition.averagePrice > 0
+      ? (currentPrice / selectedPosition.averagePrice - 1) * 100
+      : undefined;
+  const estimatedCommission = selectedPosition && currentPrice !== undefined
+    ? estimateTigerCommission(
+        selectedPosition.symbol,
+        selectedPosition.quantity,
+        selectedPosition.averagePrice,
+        currentPrice,
+      )
+    : undefined;
+  const netPositionProfit = positionProfit !== undefined && estimatedCommission
+    ? positionProfit - estimatedCommission.total
+    : positionProfit;
 
   useEffect(() => {
 
@@ -998,13 +1018,32 @@ export function TradeSimulator({
               className="rounded border border-orange-200 bg-orange-50 px-2 py-1 text-xs text-orange-800 hover:bg-orange-100"
             >
               {selectedPosition
-                ? `${selectedPosition.quantity.toLocaleString()} sh @ $${selectedPosition.averagePrice.toFixed(2)}`
+                ? (
+                  <span className="flex items-center gap-1.5">
+                    <span>{selectedPosition.quantity.toLocaleString()} sh @ ${selectedPosition.averagePrice.toFixed(2)}</span>
+                    {netPositionProfit !== undefined && positionProfitPercent !== undefined && (
+                      <span
+                        title={estimatedCommission
+                          ? `Tiger standard brokerage estimate: entry ${estimatedCommission.currency} $${estimatedCommission.entry.toFixed(2)}, estimated exit ${estimatedCommission.currency} $${estimatedCommission.estimatedExit.toFixed(2)}. Promotions and third-party fees excluded.`
+                          : undefined}
+                        className={netPositionProfit > 0 ? "text-green-600" : netPositionProfit < 0 ? "text-red-600" : "text-gray-500"}
+                      >
+                        P&amp;L {netPositionProfit < 0 ? "-" : "+"}${Math.abs(netPositionProfit).toFixed(2)} ({positionProfitPercent < 0 ? "-" : "+"}{Math.abs(positionProfitPercent).toFixed(2)}%)
+                        {estimatedCommission && (
+                          <span className="ml-1 text-gray-500">
+                            net est. fees {estimatedCommission.currency} ${estimatedCommission.total.toFixed(2)}
+                          </span>
+                        )}
+                      </span>
+                    )}
+                  </span>
+                )
                 : "Add holding"}
             </button>
           )}
 
           <div
-            className="relative order-first shrink-0"
+            className="relative order-first z-[1000] shrink-0"
             onMouseEnter={() => setControlsHovered(true)}
             onMouseLeave={() => setControlsHovered(false)}
             onFocus={() => setControlsFocused(true)}
@@ -1029,7 +1068,7 @@ export function TradeSimulator({
             {controlsOpen && (
               <div
                 id="display-controls"
-                className="absolute left-0 z-40 max-h-[70vh] min-w-48 overflow-y-auto rounded border border-gray-300 bg-white p-2 text-xs shadow-lg"
+                className="fixed left-4 top-11 z-[9999] max-h-[calc(100vh-3.25rem)] min-w-56 overflow-y-auto rounded border border-gray-300 bg-white p-3 text-xs shadow-xl"
               >
                 <label className="mt-2 block whitespace-nowrap">
                   Theme

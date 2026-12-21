@@ -79,7 +79,7 @@ test("hover waits one second and shows close-to-close change, including the firs
   }), () => mode);
   const tooltip = container.children[0];
   const volumeGuide = container.children[1];
-  const [date, price, change, volatility, volume, signal] = tooltip.children;
+  const [date, price, change, volatility, volume, vix, signal] = tooltip.children;
   const history = [
     { time: times[0], close: 120, high: 125, low: 115 },
     { time: times[1], close: 90, high: 100, low: 85 },
@@ -91,6 +91,7 @@ test("hover waits one second and shows close-to-close change, including the firs
     kind: "buy",
     reason: "20 SMA crossed above 50 SMA; RSI 60.0; volume 2.0x",
   }]);
+  overlay.setVixHistory([{ time: times[0], close: 18.4 }]);
   const move = (index, y) => handler({ time: times[index], point: { x: (index + 1) * 10, y } });
   const fire = () => {
     const callbacks = [...timers.values()];
@@ -112,6 +113,7 @@ test("hover waits one second and shows close-to-close change, including the firs
   assert.equal(change.style.color, "#16a34a");
   assert.equal(volatility.textContent, "Intraday volatility: 8.70% ($115.00-$125.00)");
   assert.equal(signal.textContent, "BUY: 20 SMA crossed above 50 SMA; RSI 60.0; volume 2.0x");
+  assert.equal(vix.textContent, "VIX: 18.40");
 
   move(1, 90);
   assert.equal(tooltip.style.display, "none");

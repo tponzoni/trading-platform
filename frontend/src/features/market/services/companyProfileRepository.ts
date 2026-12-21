@@ -11,6 +11,8 @@ import {
     saveCompanyProfile,
 } from "./companyProfileCache";
 import { normalizeMarketSymbol } from "./marketSymbol";
+import { isAsxSymbol } from "./marketSymbol";
+import { fetchEodhdCompanyProfile } from "../providers/eodhdCompanyProfileProvider";
 
 const pendingRequests =
     new Map<
@@ -47,9 +49,10 @@ export async function getCompanyProfile(
     }
 
     const request =
-        fetchFinnhubCompanyProfile(
-            normalizedSymbol
-        )
+        (isAsxSymbol(normalizedSymbol)
+            ? fetchFinnhubCompanyProfile(normalizedSymbol).then(profile =>
+                profile ?? fetchEodhdCompanyProfile(normalizedSymbol))
+            : fetchFinnhubCompanyProfile(normalizedSymbol))
             .then(profile => {
                 if (profile) {
                     saveCompanyProfile(

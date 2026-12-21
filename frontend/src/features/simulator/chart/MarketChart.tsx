@@ -19,6 +19,7 @@ import type {
 import type {
   MovingAverageConfig,
 } from "./movingAverage";
+import { getVixHistory } from "../../market/services/vixHistory";
 
 type MarketChartProps = {
 
@@ -306,6 +307,23 @@ export function MarketChart({
       displayOptions.technicalSignals ? marketData.technicalSignals : [],
     );
   }, [displayOptions.technicalSignals, marketData.technicalSignals]);
+
+  useEffect(() => {
+    if (!displayOptions.vix) {
+      chartRef.current?.setVixHistory([]);
+      chartRef.current?.setVixVisible(false);
+      return;
+    }
+    const fromDate = marketData.history[0]?.time;
+    const toDate = marketData.history.at(-1)?.time;
+    if (!fromDate || !toDate) return;
+    let cancelled = false;
+    chartRef.current?.setVixVisible(true);
+    void getVixHistory(fromDate, toDate).then(history => {
+      if (!cancelled) chartRef.current?.setVixHistory(history);
+    });
+    return () => { cancelled = true; };
+  }, [displayOptions.vix, marketData.history]);
 
   useEffect(() => {
     chartRef.current?.setTheme(theme);
