@@ -3,7 +3,11 @@ import {
   useRef,
   useState,
 } from "react";
-import { playClick } from "../../../shared/sounds/soundService";
+import {
+  playClick,
+  startEmergencyAlarm,
+  stopEmergencyAlarm,
+} from "../../../shared/sounds/soundService";
 import type {
   Portfolio,
 } from "../../portfolio/types";
@@ -22,10 +26,6 @@ import {
 import {
   getCachedMarketData,
 } from "../../market/services/marketDataCache";
-import {
-  SMA_LINE_COLOR,
-} from "../chart/movingAverage";
-
 type CompanyProfileState =
   | {
       status: "loading";
@@ -121,6 +121,45 @@ export function PortfolioSymbols({
       clickTimeouts.current.clear();
     };
   }, []);
+
+  const breachedSymbols =
+    new Set(
+      portfolio?.symbols.filter(
+        symbol => {
+          const normalized =
+            symbol.trim().toUpperCase();
+          const stop =
+            getSavedStopLoss(
+              portfolio.id,
+              normalized
+            );
+          const price =
+            getCachedMarketData(
+              normalized
+            )?.quote?.price;
+
+          return (
+            stop !== undefined &&
+            price !== undefined &&
+            price < stop.price
+          );
+        }
+      ) ?? []
+    );
+  const breachedSymbolKey =
+    [...breachedSymbols].join("|");
+
+  useEffect(() => {
+    if (breachedSymbolKey) {
+      startEmergencyAlarm();
+      return;
+    }
+    stopEmergencyAlarm();
+  }, [
+    breachedSymbolKey,
+  ]);
+
+  useEffect(() => stopEmergencyAlarm, []);
 
   async function loadCompanyProfile(
     symbol: string,
@@ -319,9 +358,8 @@ export function PortfolioSymbols({
             normalizedSymbol
           )?.quote?.price;
 
-        const isBelowManualStop =
-          savedStopLoss?.isManual ===
-            true &&
+        const isBelowStop =
+          savedStopLoss !== undefined &&
           currentPrice !== undefined &&
           currentPrice <
             savedStopLoss.price;
@@ -334,7 +372,9 @@ export function PortfolioSymbols({
         const borderClassName =
           isSmaBreakout &&
           isSelected
-            ? "border-blue-600 shadow-sm shadow-blue-100"
+            ? "border-transparent ring-2 ring-amber-400 shadow-sm shadow-blue-100"
+            : isSmaBreakout
+            ? "border-amber-400 shadow-sm shadow-amber-100"
             : volumeActivity
             ? "border-purple-500 shadow-sm shadow-purple-100"
             : isAtRangeHigh
@@ -342,21 +382,22 @@ export function PortfolioSymbols({
               : "border-transparent";
 
         const selectionClassName =
-          isBelowManualStop
+          isBelowStop
             ? `
               bg-red-600
               text-white
               hover:bg-red-700
             `
-            : isSmaBreakout
-            ? `
-              text-gray-900
-              hover:brightness-95
-            `
             : isSelected
             ? `
               bg-blue-600
               text-white
+            `
+            : isSmaBreakout
+            ? `
+              bg-gray-100
+              text-gray-900
+              hover:brightness-95
             `
             : `
               bg-gray-100
@@ -368,7 +409,7 @@ export function PortfolioSymbols({
           isSmaBreakout
             ? "Price above selected SMA for 3 sessions"
             : "",
-          isBelowManualStop
+          isBelowStop
             ? "Below manual stop loss — sell signal"
             : "",
           isAtRangeHigh
@@ -408,8 +449,8 @@ export function PortfolioSymbols({
             isSmaBreakout
               ? "Above selected SMA for 3 sessions"
               : "",
-            isBelowManualStop
-              ? "Below manual stop loss — sell signal"
+            isBelowStop
+              ? "Below stop loss — emergency alert"
               : "",
             isAtRangeHigh
               ? "Range high"
@@ -558,15 +599,8 @@ export function PortfolioSymbols({
               }
               ${selectionClassName}
               ${borderClassName}
+              ${isBelowStop ? "animate-pulse ring-2 ring-red-500" : ""}
             `}
-            style={
-              isSmaBreakout
-                ? {
-                    backgroundColor:
-                      SMA_LINE_COLOR,
-                  }
-                : undefined
-            }
           >
 
             {symbol}

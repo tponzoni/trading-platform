@@ -205,6 +205,25 @@ body {
   --theme-border: #14532d;
 }
 
+.christmas {
+  color-scheme: dark;
+  --theme-bg: #052019;
+  --theme-panel: #071f18;
+  --theme-soft: #15372c;
+  --theme-accent: #dc2626;
+  --theme-text: #fef3c7;
+  --theme-muted: #fcd34d;
+  --theme-border: #7f1d1d;
+}
+
+.christmas body {
+  background:
+    radial-gradient(circle at 15% 0%, rgba(220, 38, 38, 0.12), transparent 28%),
+    radial-gradient(circle at 85% 100%, rgba(251, 191, 36, 0.09), transparent 32%),
+    repeating-linear-gradient(135deg, rgba(255, 255, 255, 0.015) 0, rgba(255, 255, 255, 0.015) 2px, transparent 2px, transparent 8px),
+    #052019;
+}
+
 .matrix body {
   background:
     radial-gradient(circle at 50% -20%, rgba(34, 197, 94, 0.14), transparent 45%),
@@ -217,41 +236,41 @@ body {
   font-family: "SFMono-Regular", Consolas, "Liberation Mono", monospace;
 }
 
-:is(.salesforce, .dynamics, .sap, .cnn, .america, .brazil, .matrix) body {
+:is(.salesforce, .dynamics, .sap, .cnn, .america, .brazil, .matrix, .christmas) body {
   background: var(--theme-bg);
   color: var(--theme-text);
 }
 
-:is(.salesforce, .dynamics, .sap, .cnn, .america, .brazil, .matrix) .bg-white {
+:is(.salesforce, .dynamics, .sap, .cnn, .america, .brazil, .matrix, .christmas) .bg-white {
   background-color: var(--theme-panel);
 }
 
-:is(.salesforce, .dynamics, .sap, .cnn, .america, .brazil, .matrix) :is(.bg-gray-50, .bg-gray-100) {
+:is(.salesforce, .dynamics, .sap, .cnn, .america, .brazil, .matrix, .christmas) :is(.bg-gray-50, .bg-gray-100) {
   background-color: var(--theme-bg);
 }
 
-:is(.salesforce, .dynamics, .sap, .cnn, .america, .brazil, .matrix) :is(.bg-blue-50, .bg-red-50, .bg-green-50, .bg-orange-50) {
+:is(.salesforce, .dynamics, .sap, .cnn, .america, .brazil, .matrix, .christmas) :is(.bg-blue-50, .bg-red-50, .bg-green-50, .bg-orange-50) {
   background-color: var(--theme-soft);
 }
 
-:is(.salesforce, .dynamics, .sap, .cnn, .america, .brazil, .matrix) :is(.text-gray-900, .text-gray-700) {
+:is(.salesforce, .dynamics, .sap, .cnn, .america, .brazil, .matrix, .christmas) :is(.text-gray-900, .text-gray-700) {
   color: var(--theme-text);
 }
 
-:is(.salesforce, .dynamics, .sap, .cnn, .america, .brazil, .matrix) :is(.text-gray-500, .text-blue-600, .text-blue-800) {
+:is(.salesforce, .dynamics, .sap, .cnn, .america, .brazil, .matrix, .christmas) :is(.text-gray-500, .text-blue-600, .text-blue-800) {
   color: var(--theme-muted);
 }
 
-:is(.salesforce, .dynamics, .sap, .cnn, .america, .brazil, .matrix) :is(.border-gray-200, .border-gray-300) {
+:is(.salesforce, .dynamics, .sap, .cnn, .america, .brazil, .matrix, .christmas) :is(.border-gray-200, .border-gray-300) {
   border-color: var(--theme-border);
 }
 
-:is(.salesforce, .dynamics, .sap, .cnn, .america, .brazil, .matrix) :is(input, select, textarea) {
+:is(.salesforce, .dynamics, .sap, .cnn, .america, .brazil, .matrix, .christmas) :is(input, select, textarea) {
   background-color: var(--theme-panel);
   color: var(--theme-text);
 }
 
-:is(.salesforce, .dynamics, .sap, .cnn, .america, .brazil, .matrix) [role="tooltip"] {
+:is(.salesforce, .dynamics, .sap, .cnn, .america, .brazil, .matrix, .christmas) [role="tooltip"] {
   background-color: var(--theme-panel) !important;
   border-color: var(--theme-accent) !important;
   color: var(--theme-text) !important;

@@ -14,6 +14,7 @@ export type Theme =
   | "dark"
   | "futuristic"
   | "matrix"
+  | "christmas"
   | "salesforce"
   | "dynamics"
   | "sap"
@@ -22,6 +23,7 @@ export type Theme =
   | "brazil";
 
 export interface DisplayOptions {
+    currentPriceLine: boolean;
     vix: boolean;
     technicalSignals: boolean;
     drawdown: boolean;
@@ -81,6 +83,7 @@ export const EMPTY_USER_PREFERENCES: UserPreferences = {
   showPortfolioPanel: true,
   showLearningVideosButton: true,
   displayOptions: {
+    currentPriceLine: true,
     vix: false,
     technicalSignals: true,
     drawdown: true,

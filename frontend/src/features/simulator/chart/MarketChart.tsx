@@ -336,6 +336,10 @@ export function MarketChart({
   }, [displayOptions.drawdown, displayOptions.volume, displayOptions.dateAxis]);
 
   useEffect(() => {
+    chartRef.current?.setCurrentPriceLineVisible(displayOptions.currentPriceLine);
+  }, [displayOptions.currentPriceLine]);
+
+  useEffect(() => {
     chartRef.current?.setChartType(chartType);
   }, [chartType]);
 

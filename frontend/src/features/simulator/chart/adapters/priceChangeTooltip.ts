@@ -117,7 +117,11 @@ export function createPriceChangeTooltip(
     const comparisonHistory = completed.length > 1 ? completed.slice(1, -1) : [];
     const isLatestCompletedRecord = latestCompleted?.time === candle.time &&
       comparisonHistory.every(item => item.volume < candle.volume);
-    if (isLatestCompletedRecord) {
+    if (candle.volume <= 0 || !Number.isFinite(candle.volume)) {
+      volumeLabel.textContent = "Volume unavailable from provider";
+      volumeLabel.style.color = "#6b7280";
+      volumeLabel.style.display = "block";
+    } else if (isLatestCompletedRecord) {
       const previous = completed.at(-2);
       const baseline = completed
         .slice(Math.max(0, completed.length - 21), -1)

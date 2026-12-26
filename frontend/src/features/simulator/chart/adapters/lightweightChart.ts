@@ -69,6 +69,7 @@ export interface LightweightChartAdapter {
   ): void;
   setAverageCost(price: number | undefined): void;
   setTechnicalSignals(signals: readonly TechnicalSignal[]): void;
+  setCurrentPriceLineVisible(visible: boolean): void;
   setVixHistory(history: readonly HistoricalPrice[]): void;
   setVixVisible(visible: boolean): void;
   setTheme(theme: Theme): void;
@@ -97,6 +98,8 @@ export function createLightweightChart(
         0,
     };
   let activeAverageCost: number | undefined;
+  let displayedStopPrice: number | undefined;
+    let activePriceHistory: readonly HistoricalPrice[] = [];
 
   function getOhlcAutoscaleInfo():
     {
@@ -175,15 +178,24 @@ export function createLightweightChart(
     },
   });
   const symbolWatermark = createTextWatermark(chart.panes()[0], {
-    horzAlign: "center",
-    vertAlign: "center",
-    lines: [{
-      text: "",
-      color: "rgba(107, 114, 128, 0.10)",
-      fontSize: 140,
-      fontStyle: "bold",
-      fontFamily: "system-ui, sans-serif",
-    }],
+    horzAlign: "left",
+    vertAlign: "top",
+    lines: [
+      {
+        text: " ",
+        color: "transparent",
+        fontSize: 18,
+        fontStyle: "normal",
+        fontFamily: "system-ui, sans-serif",
+      },
+      {
+        text: "",
+        color: "rgba(107, 114, 128, 0.10)",
+        fontSize: 140,
+        fontStyle: "bold",
+        fontFamily: "system-ui, sans-serif",
+      },
+    ],
   });
 
   const candleSeries: ISeriesApi<"Candlestick"> =
@@ -429,19 +441,29 @@ export function createLightweightChart(
 
     activeHistory =
       history;
+    activePriceHistory = history;
 
     activeSymbol =
       symbol
         ?.trim()
         .toUpperCase();
     symbolWatermark.applyOptions({
-      lines: [{
-        text: activeSymbol ?? "",
-        color: "rgba(107, 114, 128, 0.10)",
-        fontSize: 140,
-        fontStyle: "bold",
-        fontFamily: "system-ui, sans-serif",
-      }],
+      lines: [
+        {
+          text: " ",
+          color: "transparent",
+          fontSize: 18,
+          fontStyle: "normal",
+          fontFamily: "system-ui, sans-serif",
+        },
+        {
+          text: activeSymbol ? `\u00a0\u00a0${activeSymbol}` : "",
+          color: "rgba(107, 114, 128, 0.10)",
+          fontSize: 140,
+          fontStyle: "bold",
+          fontFamily: "system-ui, sans-serif",
+        },
+      ],
       visible: activeSymbol !== undefined,
     });
 
@@ -455,27 +477,29 @@ export function createLightweightChart(
       })),
     );
 
-    lineSeries.setData(
-      history.map(candle => ({
-        time: candle.time as Time,
-        value: candle.close,
-      })),
-    );
+    updatePriceLineSegments();
 
     lineSeries.applyOptions({
       title:
         "",
     });
-
+    const completedHistory = history.filter(candle => !candle.isProvisional);
+    const maximumVolume = completedHistory.reduce(
+      (maximum, candle) => Math.max(maximum, candle.volume > 0 ? candle.volume : 0),
+      0,
+    );
+    const unavailableVolumeMarker = maximumVolume > 0 ? maximumVolume * 0.003 : 1;
     volumeSeries.setData(
-      history.filter(candle => !candle.isProvisional).map(candle => ({
+      completedHistory.map(candle => ({
         time: candle.time as Time,
-        value: candle.volume,
+        value: candle.volume > 0 ? candle.volume : unavailableVolumeMarker,
 
         color:
-          candle.close >= candle.open
-            ? "rgba(22, 163, 74, 0.45)"
-            : "rgba(220, 38, 38, 0.45)",
+          candle.volume <= 0
+            ? "rgba(107, 114, 128, 0.65)"
+            : candle.close >= candle.open
+              ? "rgba(22, 163, 74, 0.45)"
+              : "rgba(220, 38, 38, 0.45)",
       })),
     );
 
@@ -772,6 +796,10 @@ export function createLightweightChart(
   function setVixVisible(visible: boolean): void {
     vixSeries.applyOptions({ visible });
   }
+  function setCurrentPriceLineVisible(visible: boolean): void {
+    lineSeries.applyOptions({ priceLineVisible: visible });
+    candleSeries.applyOptions({ priceLineVisible: visible });
+  }
   function setStopPrice(
     options: StopLossOptions
   ): void {
@@ -785,6 +813,8 @@ export function createLightweightChart(
     const valid = price !== undefined && Number.isFinite(price) && price > 0;
     const value = valid ? price : 0;
     activeAverageCost = valid ? price : undefined;
+    setDisplayedStopPrice(displayedStopPrice);
+    updatePriceLineSegments();
     candleAverageCostLine.applyOptions({
       price: value,
       axisLabelVisible: valid,
@@ -798,12 +828,28 @@ export function createLightweightChart(
     candleSeries.applyOptions({ autoscaleInfoProvider: getOhlcAutoscaleInfo });
     lineSeries.applyOptions({ autoscaleInfoProvider: getOhlcAutoscaleInfo });
   }
+  function updatePriceLineSegments(): void {
+    if (activeAverageCost === undefined) {
+      lineSeries.setData(activePriceHistory.map(candle => ({
+        time: candle.time as Time,
+        value: candle.close,
+        color: "#2563eb",
+      })));
+      return;
+    }
+    lineSeries.setData(activePriceHistory.map(candle => ({
+      time: candle.time as Time,
+      value: candle.close,
+      color: candle.close >= activeAverageCost! ? "#16a34a" : "#dc2626",
+    })));
+  }
   function setTheme(theme: Theme): void {
     const palettes: Record<Theme, { background: string; text: string; grid: string; border: string }> = {
       light: { background: "#ffffff", text: "#374151", grid: "#f3f4f6", border: "#e5e7eb" },
       dark: { background: "#111827", text: "#d1d5db", grid: "#1f2937", border: "#374151" },
       futuristic: { background: "#020617", text: "#67e8f9", grid: "#083344", border: "#164e63" },
       matrix: { background: "#020603", text: "#86efac", grid: "#052e16", border: "#166534" },
+      christmas: { background: "#071f18", text: "#fef3c7", grid: "#15372c", border: "#7f1d1d" },
       salesforce: { background: "#f8fbff", text: "#032d60", grid: "#eaf5fe", border: "#b6dff6" },
       dynamics: { background: "#faf7ff", text: "#3b0764", grid: "#f3e8ff", border: "#d8b4fe" },
       sap: { background: "#f7fbff", text: "#003366", grid: "#e6f3fb", border: "#9ccfec" },
@@ -815,25 +861,38 @@ export function createLightweightChart(
     vixSeries.applyOptions({
       color: theme === "matrix"
         ? "rgba(34, 197, 94, 0.78)"
+        : theme === "christmas"
+          ? "rgba(239, 68, 68, 0.82)"
         : theme === "cnn" || theme === "dark"
           ? "rgba(196, 181, 253, 0.82)"
           : "rgba(124, 58, 237, 0.78)",
     });
     const watermarkColor = theme === "matrix"
       ? "rgba(34, 197, 94, 0.09)"
+      : theme === "christmas"
+        ? "rgba(251, 191, 36, 0.11)"
       : theme === "futuristic"
         ? "rgba(103, 232, 249, 0.08)"
         : theme === "dark" || theme === "cnn"
           ? "rgba(209, 213, 219, 0.08)"
           : "rgba(100, 116, 139, 0.09)";
     symbolWatermark.applyOptions({
-      lines: [{
-        text: activeSymbol ?? "",
-        color: watermarkColor,
-        fontSize: 140,
-        fontStyle: "bold",
-        fontFamily: "system-ui, sans-serif",
-      }],
+      lines: [
+        {
+          text: " ",
+          color: "transparent",
+          fontSize: 18,
+          fontStyle: "normal",
+          fontFamily: "system-ui, sans-serif",
+        },
+        {
+          text: activeSymbol ? `\u00a0\u00a0${activeSymbol}` : "",
+          color: watermarkColor,
+          fontSize: 140,
+          fontStyle: "bold",
+          fontFamily: "system-ui, sans-serif",
+        },
+      ],
     });
     chart.applyOptions({
       layout: {
@@ -855,6 +914,7 @@ export function createLightweightChart(
   function setDisplayedStopPrice(
     stopPrice: number | undefined
   ): void {
+    displayedStopPrice = stopPrice;
 
     const hasStopPrice =
       stopPrice !== undefined &&
@@ -865,10 +925,16 @@ export function createLightweightChart(
       hasStopPrice
         ? stopPrice
         : 0;
+    const color = hasStopPrice &&
+      activeAverageCost !== undefined &&
+      stopPrice >= activeAverageCost
+        ? "#16a34a"
+        : "#ef4444";
 
     candleStopPriceLine.applyOptions({
 
       price,
+      color,
 
       axisLabelVisible:
         hasStopPrice,
@@ -881,6 +947,7 @@ export function createLightweightChart(
     lineStopPriceLine.applyOptions({
 
       price,
+      color,
 
       axisLabelVisible:
         hasStopPrice,
@@ -968,6 +1035,7 @@ export function createLightweightChart(
     setTechnicalSignals,
     setVixHistory,
     setVixVisible,
+    setCurrentPriceLineVisible,
     setTheme,
     resize,
     refresh,

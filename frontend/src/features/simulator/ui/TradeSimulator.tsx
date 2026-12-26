@@ -113,6 +113,7 @@ const EMPTY_MARKET_DATA: MarketData = {
 };
 
 const DISPLAY_CONTROLS: readonly { key: keyof DisplayOptions; label: string }[] = [
+  { key: "currentPriceLine", label: "Current price line" },
   { key: "vix", label: "VIX pressure overlay" },
   { key: "technicalSignals", label: "Buy / sell signals" },
   { key: "drawdown", label: "Drawdown and line" },
@@ -120,7 +121,7 @@ const DISPLAY_CONTROLS: readonly { key: keyof DisplayOptions; label: string }[] 
   { key: "marketEvents", label: "Market-wide events" },
   { key: "sma", label: "SMA control and line" },
   { key: "volume", label: "Daily volume" },
-  { key: "stopLoss", label: "Chart stop loss" },
+  { key: "stopLoss", label: "Stop loss" },
   { key: "rangeChange", label: "Range change" },
   { key: "dateAxis", label: "Date axis" },
   { key: "chartType", label: "Candle / line control" },
@@ -393,6 +394,22 @@ export function TradeSimulator({
   const netPositionProfit = positionProfit !== undefined && estimatedCommission
     ? positionProfit - estimatedCommission.total
     : positionProfit;
+  const netPositionProfitPercent = selectedPosition &&
+    currentPrice !== undefined &&
+    estimatedCommission
+      ? (
+          (
+            selectedPosition.quantity * currentPrice -
+            estimatedCommission.estimatedExit -
+            selectedPosition.quantity * selectedPosition.averagePrice -
+            estimatedCommission.entry
+          ) /
+          (
+            selectedPosition.quantity * selectedPosition.averagePrice +
+            estimatedCommission.entry
+          )
+        ) * 100
+      : positionProfitPercent;
 
   useEffect(() => {
 
@@ -1021,14 +1038,14 @@ export function TradeSimulator({
                 ? (
                   <span className="flex items-center gap-1.5">
                     <span>{selectedPosition.quantity.toLocaleString()} sh @ ${selectedPosition.averagePrice.toFixed(2)}</span>
-                    {netPositionProfit !== undefined && positionProfitPercent !== undefined && (
+                    {netPositionProfit !== undefined && netPositionProfitPercent !== undefined && (
                       <span
                         title={estimatedCommission
                           ? `Tiger standard brokerage estimate: entry ${estimatedCommission.currency} $${estimatedCommission.entry.toFixed(2)}, estimated exit ${estimatedCommission.currency} $${estimatedCommission.estimatedExit.toFixed(2)}. Promotions and third-party fees excluded.`
                           : undefined}
                         className={netPositionProfit > 0 ? "text-green-600" : netPositionProfit < 0 ? "text-red-600" : "text-gray-500"}
                       >
-                        P&amp;L {netPositionProfit < 0 ? "-" : "+"}${Math.abs(netPositionProfit).toFixed(2)} ({positionProfitPercent < 0 ? "-" : "+"}{Math.abs(positionProfitPercent).toFixed(2)}%)
+                        P&amp;L {netPositionProfit < 0 ? "-" : "+"}${Math.abs(netPositionProfit).toFixed(2)} ({netPositionProfitPercent < 0 ? "-" : "+"}{Math.abs(netPositionProfitPercent).toFixed(2)}%)
                         {estimatedCommission && (
                           <span className="ml-1 text-gray-500">
                             net est. fees {estimatedCommission.currency} ${estimatedCommission.total.toFixed(2)}
@@ -1043,7 +1060,7 @@ export function TradeSimulator({
           )}
 
           <div
-            className="relative order-first z-[1000] shrink-0"
+            className="fixed bottom-1.5 left-[72px] z-[1000] shrink-0"
             onMouseEnter={() => setControlsHovered(true)}
             onMouseLeave={() => setControlsHovered(false)}
             onFocus={() => setControlsFocused(true)}
@@ -1057,18 +1074,20 @@ export function TradeSimulator({
               type="button"
               aria-expanded={controlsOpen}
               aria-controls="display-controls"
+              aria-label="Display settings"
+              title="Display settings"
               onClick={() => {
                 setControlsFocused(false);
                 setControlsPinned(pinned => !pinned);
               }}
-              className="rounded border border-gray-300 bg-white px-2 py-1 text-xs text-gray-700 hover:bg-blue-50"
+              className="flex h-7 w-7 items-center justify-center rounded border border-gray-300 bg-white text-sm text-gray-700 hover:bg-blue-50"
             >
-              Display
+              <span aria-hidden="true">⚙</span>
             </button>
             {controlsOpen && (
               <div
                 id="display-controls"
-                className="fixed left-4 top-11 z-[9999] max-h-[calc(100vh-3.25rem)] min-w-56 overflow-y-auto rounded border border-gray-300 bg-white p-3 text-xs shadow-xl"
+                className="fixed bottom-11 left-[72px] z-[9999] max-h-[calc(100vh-3.25rem)] min-w-56 overflow-y-auto rounded border border-gray-300 bg-white p-3 text-xs shadow-xl"
               >
                 <label className="mt-2 block whitespace-nowrap">
                   Theme

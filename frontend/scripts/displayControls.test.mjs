@@ -113,11 +113,14 @@ test("volume and date-axis controls update the existing chart", async () => {
       series.push(item);
       return item;
     },
-    timeScale: () => ({ subscribeVisibleLogicalRangeChange() {} }),
+    timeScale: () => ({
+      subscribeVisibleLogicalRangeChange() {},
+      fitContent() {},
+    }),
     priceScale: () => ({ applyOptions() {} }),
     applyOptions: options => chartOptions.push(options),
   };
-  const emptyOverlay = { update() {}, destroy() {} };
+  const emptyOverlay = { update() {}, destroy() {}, setHistory() {} };
   const { createLightweightChart } = await loadModule(
     "../src/features/simulator/chart/adapters/lightweightChart.ts",
     {
@@ -143,11 +146,15 @@ test("volume and date-axis controls update the existing chart", async () => {
           setVisible: value => { drawdownVisible = value; },
         }),
       },
-      "./stopLossOverlay": { createStopLossOverlay: () => emptyOverlay },
+      "./stopLossOverlay": { createStopLossOverlay: (_chart, _container, _series, setPrice) => ({
+        ...emptyOverlay,
+        setOptions(options) { setPrice(options.price); },
+      }) },
       "./priceChangeTooltip": { createPriceChangeTooltip: () => ({
         ...emptyOverlay,
         hide() {},
         setSignals() {},
+        setHistory() {},
         setVixHistory() {},
       }) },
     },
@@ -169,6 +176,24 @@ test("volume and date-axis controls update the existing chart", async () => {
   assert.equal(priceLines[2].options.at(-1).price, 250);
   assert.equal(priceLines[2].options.at(-1).lineVisible, true);
   assert.equal(priceLines[3].options.at(-1).price, 250);
+  adapter.setStopPrice({
+    price: 250,
+    minimumPrice: 250,
+    currentPrice: 300,
+    onSaveRequested() {},
+    onPreviewChanged() {},
+  });
+  assert.equal(priceLines[0].options.at(-1).color, "#16a34a");
+  adapter.setStopPrice({
+    price: 240,
+    minimumPrice: 240,
+    currentPrice: 300,
+    onSaveRequested() {},
+    onPreviewChanged() {},
+  });
+  assert.equal(priceLines[0].options.at(-1).color, "#ef4444");
+  adapter.setHistory([{ time: "2026-01-02", open: 250, high: 310, low: 240, close: 300, volume: 1000 }], "TEST", 300);
+  adapter.setHistory([{ time: "2026-01-02", open: 250, high: 310, low: 240, close: 240, volume: 1000 }], "TEST", 240);
   adapter.setAverageCost(undefined);
   assert.equal(priceLines[2].options.at(-1).lineVisible, false);
   adapter.setTechnicalSignals([{
@@ -182,6 +207,10 @@ test("volume and date-axis controls update the existing chart", async () => {
   }]);
   adapter.setVixHistory([{ time: "2026-01-02", close: 18.5 }]);
   adapter.setVixVisible(true);
+  adapter.setCurrentPriceLineVisible(false);
+  assert.equal(series[0].applied.at(-1).priceLineVisible, false);
+  assert.equal(series[1].applied.at(-1).priceLineVisible, false);
+  adapter.setCurrentPriceLineVisible(true);
   adapter.setTheme("dark");
   assert.equal(chartOptions.at(-1).layout.background.color, "#111827");
   assert.equal(chartOptions.at(-1).grid.vertLines.color, "#1f2937");
@@ -191,6 +220,7 @@ test("volume and date-axis controls update the existing chart", async () => {
   assert.equal(chartOptions.at(-1).layout.background.color, "#020617");
   assert.equal(chartOptions.at(-1).grid.vertLines.color, "#083344");
   const brandedThemes = {
+    christmas: "#071f18",
     matrix: "#020603",
     salesforce: "#f8fbff",
     dynamics: "#faf7ff",

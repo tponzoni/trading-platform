@@ -5,6 +5,7 @@ export const THEMES: readonly { value: Theme; label: string }[] = [
   { value: "dark", label: "Dark" },
   { value: "futuristic", label: "Futuristic" },
   { value: "matrix", label: "Matrix" },
+  { value: "christmas", label: "Christmas" },
   { value: "salesforce", label: "Salesforce" },
   { value: "dynamics", label: "Dynamics 365" },
   { value: "sap", label: "SAP" },

@@ -143,6 +143,10 @@ test("hover waits one second and shows close-to-close change, including the firs
   move(0, 120);
   fire();
   assert.equal(volatility.textContent, "Intraday volatility unavailable");
+  overlay.setHistory([{ ...history[0], volume: 0 }], undefined, undefined, undefined);
+  move(0, 120);
+  fire();
+  assert.equal(volume.textContent, "Volume unavailable from provider");
   const volumeHistory = [
     { ...history[0], volume: 1000 },
     { ...history[1], volume: 2000 },
